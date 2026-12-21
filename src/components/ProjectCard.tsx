@@ -60,7 +60,7 @@ const ProjectCard = ({ title, description, tech, demoLink, image, index }: Proje
         {/* Image / placeholder */}
         <div className="relative h-44 sm:h-48 overflow-hidden border-b-[3px] border-brut-ink bg-white">
           {image ? (
-            <Image src={image} alt={title} fill className="object-cover" />
+            <Image src={image} alt={title} fill className="object-cover" unoptimized={image.startsWith("http")} sizes="(max-width: 640px) 100vw, 420px" />
           ) : (
             <div className="h-full w-full brut-stripes-thin flex items-center justify-center bg-white">
               <div className="bg-brut-ink text-brut-cream p-3 brut-border-2">

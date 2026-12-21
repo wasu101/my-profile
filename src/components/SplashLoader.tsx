@@ -6,7 +6,7 @@ const BOOT_LINES = [
   { prompt: '$', text: 'npm run dev', delay: 0 },
   { prompt: '>', text: 'next dev --turbopack', delay: 250 },
   { prompt: '✓', text: 'ready in 873ms', delay: 600 },
-  { prompt: '>', text: 'loading worrakan.me ...', delay: 900 },
+  { prompt: '>', text: 'loading worrakan.dev ...', delay: 900 },
   { prompt: '✓', text: 'mounted <App />', delay: 1300 },
 ];
 

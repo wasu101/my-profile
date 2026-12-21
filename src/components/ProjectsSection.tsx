@@ -5,26 +5,33 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useState, useCallback, useRef, useEffect } from "react";
 import AnimatedBlobs from "@/components/AnimatedBlobs";
+import { loadPublicProjects, type DisplayProject } from "@/lib/projects";
 
 const ProjectsSection = () => {
   const { t } = useLanguage();
 
-  const projects = [
-    { title: "MKS Support System", description: t("ระบบ Support และบริการลูกค้าสำหรับ MKS พร้อมการจัดการคำร้องและติดตาม", "MKS Support and customer service system with request management and tracking"), tech: ["Next.js","FastAPI","PostgreSQL","TypeScript","Tailwind CSS"], demoLink: "https://mks.support" },
-    { title: "Brandex Shop E-Commerce", description: t("แพลตฟอร์มอีคอมเมิร์ซสำหรับ Brandex พร้อมระบบการขายและจัดการสินค้า", "E-commerce platform for Brandex with sales system and inventory management"), tech: ["Next.js","FastAPI","PostgreSQL","TypeScript","Tailwind CSS","Docker"], demoLink: "https://shop.brandex.co.th" },
-    { title: "Pages Thai Website", description: t("เว็บไซต์สำหรับบริการ Pages Thai พร้อมระบบจัดการเนื้อหาและผู้ใช้", "Website for Pages Thai service with content management and user system"), tech: ["Next.js","FastAPI","PostgreSQL","TypeScript","Material-UI"], demoLink: "https://pagesthai.com" },
-    { title: "Brandex CRM System", description: t("ระบบ CRM สำหรับจัดการลูกค้าและการขายของ Brandex อย่างครบวงจร", "Complete CRM system for Brandex customer and sales management"), tech: ["Next.js","FastAPI","PostgreSQL","TypeScript","Docker"], demoLink: "https://crm.brandex.co.th" },
-    { title: "MTNet Service Website", description: t("เว็บไซต์บริการ MTNet Service พร้อมข้อมูลบริการและระบบจัดการ", "MTNet Service website with service information and management system"), tech: ["Next.js","AWS Amplify","TypeScript","Tailwind CSS"], demoLink: "https://www.mtnetservice.com" },
-    { title: "PP Electricity Corporate Website", description: t("เว็บไซต์องค์กรสำหรับ PP Electricity พร้อมข้อมูลบริษัทและบริการ", "Corporate website for PP Electricity with company information and services"), tech: ["Next.js","AWS Amplify","Amazon S3","AWS Cognito","Tailwind CSS"], demoLink: "https://pp-electricity.com" },
-    { title: "PP Electricity Mail System", description: t("ระบบจัดการอีเมลสำหรับ PP Electricity พร้อม Webmail และการจัดการบัญชี", "Email management system for PP Electricity with Webmail and account management"), tech: ["Mailu","Amazon EC2","Docker"], demoLink: "https://mail.pp-electricity.com" },
-    { title: "Siam Supercar Rental", description: t("แพลตฟอร์มเช่าซูเปอร์คาร์หรูระดับ VIP ในกรุงเทพฯ พร้อมระบบจองออนไลน์และกองยาน 50+ คัน", "Premium supercar rental platform in Bangkok with online booking system and 50+ luxury fleet"), tech: ["TypeScript","Tailwind CSS"], demoLink: "https://siamsupercarrental.com" },
-    { title: "VIN Projects", description: t("เว็บไซต์โปรเจคและพอร์ตโฟลิโอสำหรับนำเสนอผลงานและบริการอย่างเป็นทางการ", "Project portfolio and service showcase website with modern design and content management"), tech: ["Next.js","TypeScript","Tailwind CSS"], demoLink: "https://vinprojects.org" },
-    { title: "Homeward Stay", description: t("แพลตฟอร์มคัดสรรที่พักในเขาใหญ่ พร้อมระบบค้นหา แผนที่อินเตอร์แอคทีฟ และข้อมูลสถานที่ท่องเที่ยว", "Curated villa booking platform for Khao Yai with interactive map, search system and attraction guides"), tech: ["Next.js","TypeScript","Tailwind CSS"], demoLink: "https://homewardstay.com" },
-    { title: "BUHOWEX Exhibition 2026", description: t("แพลตฟอร์มงานแสดงสินค้าอุตสาหกรรม Hospitality ระดับนานาชาติ พร้อมระบบลงทะเบียนและจับคู่ธุรกิจ", "International hospitality industry exhibition platform with exhibitor registration and business matching system"), tech: ["Next.js","FastAPI","PostgreSQL","TypeScript","Tailwind CSS","Docker"], demoLink: "https://buhowex.com" }
-  ];
+  const [items, setItems] = useState<DisplayProject[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadPublicProjects().then((list) => {
+      if (active) setItems(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const projects = (items ?? []).map((p) => ({
+    title: p.title,
+    description: t(p.descriptionTh, p.descriptionEn),
+    tech: p.tech,
+    demoLink: p.demoLink,
+    image: p.image,
+  }));
 
   const total = projects.length;
-  const CLONES = 3;
+  const CLONES = Math.min(3, total);
   const cloned = [...projects.slice(-CLONES), ...projects, ...projects.slice(0, CLONES)];
 
   const virtualIdxRef = useRef(CLONES);
@@ -41,16 +48,17 @@ const ProjectsSection = () => {
       if (!card) return;
       const gap = 24;
       cardWidthRef.current = card.getBoundingClientRect().width + gap;
+      virtualIdxRef.current = CLONES;
       x.set(-CLONES * cardWidthRef.current);
     };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [x]);
+  }, [x, CLONES]);
 
   const goTo = useCallback((vIdx: number, instant = false) => {
     const cw = cardWidthRef.current;
-    if (!cw) return;
+    if (!cw || !total) return;
     const targetX = -vIdx * cw;
     if (instant) {
       x.set(targetX);
@@ -73,11 +81,11 @@ const ProjectsSection = () => {
     }
     virtualIdxRef.current = vIdx;
     setRealIdx(((vIdx - CLONES) % total + total) % total);
-  }, [total, x]);
+  }, [total, x, CLONES]);
 
   const next = useCallback(() => { if (!isMoving.current) goTo(virtualIdxRef.current + 1); }, [goTo]);
   const prev = useCallback(() => { if (!isMoving.current) goTo(virtualIdxRef.current - 1); }, [goTo]);
-  const jumpTo = useCallback((real: number) => { goTo(CLONES + real); }, [goTo]);
+  const jumpTo = useCallback((real: number) => { goTo(CLONES + real); }, [goTo, CLONES]);
 
   return (
     <section id="projects" className="relative px-4 sm:px-6 py-16 sm:py-20 bg-brut-cyan border-y-[4px] border-brut-ink overflow-hidden">
@@ -115,6 +123,11 @@ const ProjectsSection = () => {
               style={{ x }}
               className="flex gap-6 will-change-transform"
             >
+              {items === null && (
+                <div className="w-full py-16 text-center font-mono-brut text-sm">
+                  <span className="bg-white brut-border-2 brut-shadow-sm px-3 py-1">loading projects ...</span>
+                </div>
+              )}
               {cloned.map((project, i) => {
                 const realI = ((i - CLONES) % total + total) % total;
                 return (

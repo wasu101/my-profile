@@ -173,7 +173,7 @@ npm start
 
 ## 📞 Contact Information
 
-- 🌐 **Website**: [worrakan-portfolio.vercel.app](https://worrakan.me)
+- 🌐 **Website**: [worrakan.dev](https://worrakan.dev)
 - 📧 **Email**: worrakan.nasai@example.com
 - 💼 **LinkedIn**: [linkedin.com/in/worrakan](https://linkedin.com/in/worrakan)
 - 🐱 **GitHub**: [github.com/wasu101](https://github.com/wasu101)
@@ -206,7 +206,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 <div align="center">
   <p>Made with ❤️ by <strong>Worrakan Nasai (Jack)</strong></p>
   <p>
-    <a href="https://worrakan.me">🌐 Visit Website</a> |
+    <a href="https://worrakan.dev">🌐 Visit Website</a> |
     <a href="mailto:wasu550.jak2541@gmail.com">📧 Contact Me</a> |
     <a href="https://github.com/wasu101">🐱 GitHub</a>
   </p>

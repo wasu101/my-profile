@@ -4,6 +4,7 @@ import "./globals.css";
 
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import StatusBar from "@/components/StatusBar";
+import AmplifyConfig from "@/components/AmplifyConfig";
 
 const kanit = Anuphan({
   subsets: ["thai", "latin"],
@@ -19,13 +20,13 @@ const mono = JetBrains_Mono({
   display: "swap",
 });
 
-const siteUrl = "https://worrakan.me";
+const siteUrl = "https://worrakan.dev";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: "Worrakan Nasai (Jack) — Full Stack Developer",
-    template: "%s · Worrakan.me",
+    template: "%s · Worrakan.dev",
   },
   description:
     "IT Specialist and Full Stack Developer specializing in Python, FastAPI, Django, Next.js and modern web technologies.",
@@ -70,6 +71,7 @@ export default function RootLayout({
       <body
         className={`${kanit.variable} ${mono.variable} font-kanit antialiased bg-brut-cream text-brut-ink overflow-x-hidden`}
       >
+        <AmplifyConfig />
         <LanguageProvider>
           {children}
           <StatusBar />

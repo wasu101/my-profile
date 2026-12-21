@@ -37,7 +37,7 @@ const StatusBar = () => {
           {t('สร้างด้วย', 'built with')} Next.js · TS
         </span>
         <span className="seg hidden xl:inline-flex">
-          worrakan.me
+          worrakan.dev
         </span>
       </div>
       <div className="flex items-center flex-shrink-0">
