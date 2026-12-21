@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { updatePassword } from 'aws-amplify/auth';
 import AdminShell from '@/components/admin/AdminShell';
-import { Alert, Button, Field, PASSWORD_HINT, TextInput, errorMessage } from '@/components/admin/ui';
+import { Alert, Button, Card, Field, PASSWORD_HINT, TextInput, errorMessage } from '@/components/admin/ui';
 
 export default function ChangePasswordPage() {
   const [oldPassword, setOldPassword] = useState('');
@@ -36,21 +36,29 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <AdminShell>
-      <form onSubmit={onSubmit} className="max-w-md bg-white brut-border brut-shadow-md p-5 space-y-4">
-        <h1 className="brut-heading text-2xl">เปลี่ยนรหัสผ่าน</h1>
-        {error && <Alert>{error}</Alert>}
-        {done && <Alert tone="ok">เปลี่ยนรหัสผ่านเรียบร้อยแล้ว</Alert>}
-        <Field label="รหัสผ่านปัจจุบัน">
-          <TextInput type="password" autoComplete="current-password" required value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} />
-        </Field>
-        <Field label="รหัสผ่านใหม่" hint={PASSWORD_HINT}>
-          <TextInput type="password" autoComplete="new-password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-        </Field>
-        <Field label="ยืนยันรหัสผ่านใหม่">
-          <TextInput type="password" autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
-        </Field>
-        <Button type="submit" disabled={busy}>{busy ? 'กำลังบันทึก ...' : 'บันทึกรหัสผ่านใหม่'}</Button>
+    <AdminShell title="เปลี่ยนรหัสผ่าน">
+      <form onSubmit={onSubmit} className="max-w-xl">
+        <Card
+          title="ตั้งรหัสผ่านใหม่"
+          footer={
+            <Button type="submit" disabled={busy}>
+              {busy ? 'กำลังบันทึก ...' : 'บันทึกรหัสผ่านใหม่'}
+            </Button>
+          }
+          bodyClassName="space-y-4"
+        >
+          {error && <Alert onClose={() => setError('')}>{error}</Alert>}
+          {done && <Alert tone="ok" onClose={() => setDone(false)}>เปลี่ยนรหัสผ่านเรียบร้อยแล้ว</Alert>}
+          <Field label="รหัสผ่านปัจจุบัน">
+            <TextInput type="password" autoComplete="current-password" required value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} />
+          </Field>
+          <Field label="รหัสผ่านใหม่" hint={PASSWORD_HINT}>
+            <TextInput type="password" autoComplete="new-password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+          </Field>
+          <Field label="ยืนยันรหัสผ่านใหม่">
+            <TextInput type="password" autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+          </Field>
+        </Card>
       </form>
     </AdminShell>
   );

@@ -3,25 +3,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import AnimatedBlobs from "@/components/AnimatedBlobs";
-
-const skills = [
-  { name: 'Python',      image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/python/python-original.svg' },
-  { name: 'FastAPI',     image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/fastapi/fastapi-original.svg' },
-  { name: 'Django',      image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/django/django-plain.svg' },
-  { name: 'Flask',       image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/flask/flask-original.svg' },
-  { name: 'React',       image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/react/react-original.svg' },
-  { name: 'Next.js',     image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/nextjs/nextjs-original.svg' },
-  { name: 'TypeScript',  image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/typescript/typescript-original.svg' },
-  { name: 'Tailwind',    image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/tailwindcss/tailwindcss-original.svg' },
-  { name: 'Docker',      image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/docker/docker-original.svg' },
-  { name: 'MySQL',       image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/mysql/mysql-original.svg' },
-  { name: 'AWS',         image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/amazonwebservices/amazonwebservices-original-wordmark.svg' },
-  { name: 'Git',         image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/git/git-original.svg' },
-  { name: 'Node.js',     image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/nodejs/nodejs-original.svg' },
-  { name: 'WordPress',   image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/wordpress/wordpress-original.svg' },
-  { name: 'Prisma',      image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/prisma/prisma-original.svg' },
-  { name: 'SQLite',      image: 'https://raw.githubusercontent.com/devicons/devicon/master/icons/sqlite/sqlite-original.svg' },
-];
+import { skills } from "@/data/techStack";
 
 const palette = ['bg-brut-yellow', 'bg-brut-cyan', 'bg-brut-pink', 'bg-brut-lime', 'bg-brut-orange', 'bg-brut-violet'];
 
@@ -87,7 +69,7 @@ const SkillsSection = () => {
             >
               <div className="w-9 h-9 sm:w-11 sm:h-11 bg-white p-1.5 brut-border-2 flex items-center justify-center">
                 <Image
-                  src={skill.image}
+                  src={skill.logo!}
                   alt={skill.name}
                   width={40}
                   height={40}

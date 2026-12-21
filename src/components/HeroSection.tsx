@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import TypeWriter from "@/components/TypeWriter";
 import ScrollMouseIndicator from "./ScrollMouseIndicator";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useProfileImage } from '@/lib/site';
 
 // ─── Decorative floating brutalist shapes ────────────────────────────────
 function BrutShapes() {
@@ -41,6 +42,7 @@ function BrutShapes() {
 
 const HeroSection = () => {
   const { t } = useLanguage();
+  const profileSrc = useProfileImage();
 
   return (
     <section className="px-4 sm:px-6 lg:px-8 pt-24 pb-16 sm:pt-28 sm:pb-20 md:py-32 relative min-h-screen flex items-center overflow-hidden">
@@ -142,14 +144,20 @@ const HeroSection = () => {
               {/* Yellow back-block */}
               <div className="absolute inset-0 bg-brut-yellow brut-border translate-x-3 translate-y-3 sm:translate-x-4 sm:translate-y-4" />
               <div className="relative w-52 h-52 sm:w-64 sm:h-64 md:w-72 md:h-72 lg:w-80 lg:h-80 bg-brut-pink brut-border overflow-hidden">
-                <Image
-                  src="/images/profile.jpg"
-                  alt={t("วรกันต์ นาไทร", "Worrakan Nasai")}
-                  fill
-                  className="object-cover"
-                  priority
-                  sizes="(max-width: 640px) 208px, (max-width: 768px) 256px, (max-width: 1024px) 288px, 320px"
-                />
+                {profileSrc ? (
+                  <Image
+                    key={profileSrc}
+                    src={profileSrc}
+                    alt={t("วรกันต์ นาไทร", "Worrakan Nasai")}
+                    fill
+                    className="object-cover animate-[hero-photo-in_.5s_ease-out]"
+                    priority
+                    unoptimized={profileSrc.startsWith('http')}
+                    sizes="(max-width: 640px) 208px, (max-width: 768px) 256px, (max-width: 1024px) 288px, 320px"
+                  />
+                ) : (
+                  <div className="absolute inset-0 brut-stripes-thin opacity-40 animate-pulse" aria-hidden />
+                )}
               </div>
               {/* Sticker */}
               <motion.div

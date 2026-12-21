@@ -43,7 +43,15 @@ const fallback = (): DisplayProject[] =>
  * a signed-in admin reads with their user pool session.
  * Falls back to the built-in list when the backend is empty or unreachable.
  */
-export async function loadPublicProjects(): Promise<DisplayProject[]> {
+let publicProjects: Promise<DisplayProject[]> | null = null;
+
+/** Shared by every section on the page, so the backend is asked only once per visit. */
+export function loadPublicProjects(): Promise<DisplayProject[]> {
+  publicProjects ??= fetchPublicProjects();
+  return publicProjects;
+}
+
+async function fetchPublicProjects(): Promise<DisplayProject[]> {
   try {
     const session = await fetchAuthSession().catch(() => null);
     const authMode = session?.tokens ? 'userPool' : 'identityPool';

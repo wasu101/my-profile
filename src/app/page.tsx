@@ -5,17 +5,35 @@ import HeroSection from '@/components/HeroSection';
 import AboutSection from '@/components/AboutSection';
 import SkillsSection from '@/components/SkillsSection';
 import ProjectsSection from '@/components/ProjectsSection';
+import TechUniverseSection from '@/components/universe/TechUniverseSection';
 import ContactSection from '@/components/ContactSection';
 import ScrollProgress from "@/components/ScrollProgress";
 import Header from "@/components/Header";
 import SplashLoader from "@/components/SplashLoader";
+import { CrossMarquee, TechMarquee, TextMarquee } from '@/components/Marquee';
 
 const fadeUp: Variants = {
   hidden: { opacity: 0, y: 28 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: "easeOut" } },
 };
 
-const sections = [AboutSection, SkillsSection, ProjectsSection, ContactSection];
+const IntroStrip = () => <TextMarquee set="intro" tone="ink" />;
+const TechStrip = () => <TechMarquee />;
+const WorkStrip = () => <CrossMarquee set="work" />;
+const ContactStrip = () => <TextMarquee set="contact" tone="yellow" reverse />;
+
+// running-text strips sit between the sections
+const sections = [
+  IntroStrip,
+  AboutSection,
+  SkillsSection,
+  TechStrip,
+  TechUniverseSection,
+  WorkStrip,
+  ProjectsSection,
+  ContactStrip,
+  ContactSection,
+];
 
 export default function Home() {
   const [showTop, setShowTop] = useState(false);

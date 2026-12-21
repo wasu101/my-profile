@@ -1,8 +1,10 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn, confirmSignIn, getCurrentUser, type SignInOutput } from 'aws-amplify/auth';
-import { Alert, Button, Field, PASSWORD_HINT, TextInput, errorMessage } from '@/components/admin/ui';
+import { Lock, Mail } from 'lucide-react';
+import { Alert, Button, IconInput, PASSWORD_HINT, errorMessage } from '@/components/admin/ui';
 
 type Step = 'signIn' | 'newPassword';
 
@@ -63,45 +65,84 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md bg-white brut-border brut-shadow-lg">
-        <div className="bg-brut-yellow border-b-[3px] border-brut-ink px-5 py-3 font-mono-brut font-bold">
-          $ sudo login <span className="text-brut-pink">admin</span>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#e9ecef] px-4 py-12">
+      <div className="w-full max-w-[360px]">
+        <p className="text-center text-[2.1rem] font-light text-[#495057] mb-4">
+          <b className="font-bold">worrakan</b>.dev
+        </p>
+
+        <div className="bg-white rounded border-t-[3px] border-t-[#007bff] shadow-[0_0_1px_rgba(0,0,0,.125),0_1px_3px_rgba(0,0,0,.2)]">
+          <div className="text-center py-3 border-b border-black/10 text-xl">
+            <b>Admin</b> Panel
+          </div>
+
+          {step === 'signIn' ? (
+            <form onSubmit={onSignIn} className="p-5 space-y-3">
+              <p className="text-center text-sm text-[#6c757d] pb-1">ลงชื่อเข้าใช้เพื่อจัดการเว็บไซต์</p>
+              {error && <Alert>{error}</Alert>}
+              <IconInput
+                type="email"
+                placeholder="อีเมล"
+                aria-label="อีเมล"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                icon={<Mail className="w-4 h-4" />}
+              />
+              <IconInput
+                type="password"
+                placeholder="รหัสผ่าน"
+                aria-label="รหัสผ่าน"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                icon={<Lock className="w-4 h-4" />}
+              />
+              <Button type="submit" disabled={busy} className="w-full">
+                {busy ? 'กำลังเข้าสู่ระบบ ...' : 'เข้าสู่ระบบ'}
+              </Button>
+              <p className="text-xs text-center text-[#6c757d] pt-1">บัญชีผู้ใช้สร้างโดยผู้ดูแลระบบเท่านั้น</p>
+            </form>
+          ) : (
+            <form onSubmit={onNewPassword} className="p-5 space-y-3">
+              <p className="text-center text-sm text-[#6c757d] pb-1">
+                เข้าสู่ระบบครั้งแรกด้วยรหัสผ่านชั่วคราว กรุณาตั้งรหัสผ่านใหม่
+              </p>
+              {error && <Alert>{error}</Alert>}
+              <IconInput
+                type="password"
+                placeholder="รหัสผ่านใหม่"
+                aria-label="รหัสผ่านใหม่"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                icon={<Lock className="w-4 h-4" />}
+              />
+              <IconInput
+                type="password"
+                placeholder="ยืนยันรหัสผ่านใหม่"
+                aria-label="ยืนยันรหัสผ่านใหม่"
+                autoComplete="new-password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                icon={<Lock className="w-4 h-4" />}
+              />
+              <p className="text-xs text-[#6c757d]">{PASSWORD_HINT}</p>
+              <Button type="submit" disabled={busy} className="w-full">
+                {busy ? 'กำลังบันทึก ...' : 'บันทึกและเข้าสู่ระบบ'}
+              </Button>
+            </form>
+          )}
         </div>
 
-        {step === 'signIn' ? (
-          <form onSubmit={onSignIn} className="p-5 space-y-4">
-            <h1 className="brut-heading text-2xl">เข้าสู่ระบบหลังบ้าน</h1>
-            {error && <Alert>{error}</Alert>}
-            <Field label="อีเมล">
-              <TextInput type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            </Field>
-            <Field label="รหัสผ่าน">
-              <TextInput type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-            </Field>
-            <Button type="submit" disabled={busy} className="w-full">
-              {busy ? 'กำลังเข้าสู่ระบบ ...' : 'เข้าสู่ระบบ'}
-            </Button>
-            <p className="text-xs text-zinc-600">บัญชีผู้ใช้สร้างโดยผู้ดูแลระบบเท่านั้น</p>
-          </form>
-        ) : (
-          <form onSubmit={onNewPassword} className="p-5 space-y-4">
-            <h1 className="brut-heading text-2xl">ตั้งรหัสผ่านใหม่</h1>
-            <p className="text-sm text-zinc-700">
-              เข้าสู่ระบบครั้งแรกด้วยรหัสผ่านชั่วคราว กรุณาตั้งรหัสผ่านใหม่ของคุณ
-            </p>
-            {error && <Alert>{error}</Alert>}
-            <Field label="รหัสผ่านใหม่" hint={PASSWORD_HINT}>
-              <TextInput type="password" autoComplete="new-password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-            </Field>
-            <Field label="ยืนยันรหัสผ่านใหม่">
-              <TextInput type="password" autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
-            </Field>
-            <Button type="submit" disabled={busy} className="w-full">
-              {busy ? 'กำลังบันทึก ...' : 'บันทึกและเข้าสู่ระบบ'}
-            </Button>
-          </form>
-        )}
+        <p className="text-center text-sm mt-4">
+          <Link href="/" className="text-[#007bff] hover:underline">← กลับไปหน้าเว็บไซต์</Link>
+        </p>
       </div>
     </div>
   );

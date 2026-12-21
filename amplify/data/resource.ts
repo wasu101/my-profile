@@ -19,6 +19,15 @@ const schema = a.schema({
       // Any signed-in user (accounts are created by the admin only) can manage
       allow.authenticated(),
     ]),
+
+  /** Site-wide settings edited in the admin, e.g. key "profileImage" → S3 path of the hero photo */
+  SiteSetting: a
+    .model({
+      key: a.string().required(),
+      value: a.string(),
+    })
+    .identifier(['key'])
+    .authorization((allow) => [allow.guest().to(['read']), allow.authenticated()]),
 });
 
 export type Schema = ClientSchema<typeof schema>;

@@ -9,7 +9,6 @@ import {
   ArrowPathRoundedSquareIcon,
   ArrowUpTrayIcon,
   ExclamationCircleIcon,
-  ChartBarIcon,
   ChatBubbleLeftRightIcon,
 } from '@heroicons/react/24/outline';
 
@@ -38,10 +37,14 @@ const LANG_COLORS: Record<string, string> = {
 
 const cardPalette = ['bg-white', 'bg-brut-yellow', 'bg-white', 'bg-brut-pink'];
 
-interface ContributionDay { date: string; contributionCount: number; color: string; }
+interface ContributionDay { date: string; contributionCount: number; level: number; }
 interface Contributions {
-  totalContributions: number; totalCommits: number; totalPRs: number;
-  totalIssues: number; totalRepos: number; totalReviews: number;
+  totalContributions: number;
+  source: 'graphql' | 'public';
+  breakdown: {
+    totalCommits: number; totalPRs: number; totalIssues: number;
+    totalRepos: number; totalReviews: number;
+  } | null;
   weeks: { contributionDays: ContributionDay[] }[];
 }
 interface GitHubStatsData {
@@ -50,25 +53,16 @@ interface GitHubStatsData {
   contributions: Contributions | null;
 }
 
-function HeatCell({ day, maxCount }: { day: ContributionDay; maxCount: number }) {
-  const level =
-    day.contributionCount === 0 ? 0
-    : day.contributionCount <= Math.ceil(maxCount * 0.25) ? 1
-    : day.contributionCount <= Math.ceil(maxCount * 0.5) ? 2
-    : day.contributionCount <= Math.ceil(maxCount * 0.75) ? 3
-    : 4;
-  // 0 = empty (cream), 1-4 = increasing yellow→pink intensity
-  const colors = [
-    'bg-brut-cream',
-    'bg-brut-yellow opacity-40',
-    'bg-brut-yellow opacity-70',
-    'bg-brut-yellow',
-    'bg-brut-pink',
-  ];
+// GitHub's light-theme contribution colours, level 0 → 4
+const LEVEL_COLORS = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
+
+function HeatCell({ day, label }: { day: ContributionDay; label: string }) {
   return (
     <div
-      title={`${day.date}: ${day.contributionCount} contributions`}
-      className={`w-3 h-3 ${colors[level]} border border-brut-ink`}
+      title={label}
+      aria-label={label}
+      className="w-[11px] h-[11px] rounded-[2px] outline outline-1 -outline-offset-1 outline-black/[0.06]"
+      style={{ background: LEVEL_COLORS[day.level] ?? LEVEL_COLORS[0] }}
     />
   );
 }
@@ -79,6 +73,7 @@ export default function GitHubStats() {
   const { t } = useLanguage();
   const [data, setData] = useState<GitHubStatsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const graphRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetch('/api/github-stats')
@@ -94,18 +89,29 @@ export default function GitHubStats() {
     { label: t('Followers', 'FOLLOWERS'), value: data.followers, icon: UserGroupIcon },
   ] : [];
 
-  const contribCards = data?.contributions ? [
-    { label: t('Contributions ปีนี้', 'CONTRIBUTIONS'), value: data.contributions.totalContributions, icon: ChartBarIcon },
-    { label: 'COMMITS', value: data.contributions.totalCommits, icon: ArrowUpTrayIcon },
-    { label: 'PULL REQUESTS', value: data.contributions.totalPRs, icon: ArrowPathRoundedSquareIcon },
-    { label: 'REVIEWS', value: data.contributions.totalReviews, icon: ChatBubbleLeftRightIcon },
-    { label: 'ISSUES', value: data.contributions.totalIssues, icon: ExclamationCircleIcon },
-    { label: t('Repos สร้างใหม่', 'NEW REPOS'), value: data.contributions.totalRepos, icon: CodeBracketIcon },
+  const breakdown = data?.contributions?.breakdown;
+  const contribCards = breakdown ? [
+    { label: 'COMMITS', value: breakdown.totalCommits, icon: ArrowUpTrayIcon },
+    { label: 'PULL REQUESTS', value: breakdown.totalPRs, icon: ArrowPathRoundedSquareIcon },
+    { label: 'REVIEWS', value: breakdown.totalReviews, icon: ChatBubbleLeftRightIcon },
+    { label: 'ISSUES', value: breakdown.totalIssues, icon: ExclamationCircleIcon },
+    { label: t('Repos สร้างใหม่', 'NEW REPOS'), value: breakdown.totalRepos, icon: CodeBracketIcon },
   ] : [];
 
+  // Like GitHub on small screens: show the most recent weeks first
+  useEffect(() => {
+    const el = graphRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [data]);
+
+  const dayLabel = (d: ContributionDay) => {
+    const date = new Date(`${d.date}T00:00:00`).toLocaleDateString(t('th-TH', 'en-US'), { day: 'numeric', month: 'short', year: 'numeric' });
+    return d.contributionCount === 0
+      ? t(`ไม่มี contribution วันที่ ${date}`, `No contributions on ${date}`)
+      : t(`${d.contributionCount} contributions วันที่ ${date}`, `${d.contributionCount} contribution${d.contributionCount > 1 ? 's' : ''} on ${date}`);
+  };
+
   const maxLangCount = data ? Math.max(...data.topLanguages.map((l) => l.count), 1) : 1;
-  const allDays = data?.contributions?.weeks.flatMap((w) => w.contributionDays) ?? [];
-  const maxDayCount = Math.max(...allDays.map((d) => d.contributionCount), 1);
 
   const monthPositions: { label: string; col: number }[] = [];
   if (data?.contributions) {
@@ -206,7 +212,7 @@ export default function GitHubStats() {
             </div>
           )}
 
-          {/* Heatmap */}
+          {/* Contribution graph */}
           {data.contributions && (
             <motion.div
               initial={{ opacity: 0, y: 16 }}
@@ -221,49 +227,64 @@ export default function GitHubStats() {
                 <span className="w-2.5 h-2.5 rounded-full bg-brut-yellow" />
                 <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
                 <span className="ml-2 truncate">git log --graph --since=&quot;1 year ago&quot;</span>
-                <span className="ml-auto text-brut-yellow hidden sm:inline">{allDays.length} days</span>
               </div>
 
-              <div className="p-4 sm:p-6 overflow-x-auto">
-                <div className="min-w-max font-mono-brut">
-                  <div className="flex gap-1 mb-1 ml-6">
+              <div className="px-4 sm:px-6 pt-4 sm:pt-5">
+                <p className="text-base sm:text-xl font-bold">
+                  <span className="tabular-nums"><AnimatedNumber value={data.contributions.totalContributions} /></span>{' '}
+                  <span className="font-medium">{t('contributions ในปีที่ผ่านมา', 'contributions in the last year')}</span>
+                </p>
+              </div>
+
+              <div ref={graphRef} className="px-4 sm:px-6 py-4 overflow-x-auto">
+                <div className="min-w-max mx-auto w-max text-[10px] sm:text-[11px] text-zinc-600">
+                  {/* Month labels */}
+                  <div className="flex gap-[3px] mb-1.5 ml-8">
                     {data.contributions.weeks.map((_, col) => {
                       const mp = monthPositions.find((m) => m.col === col);
                       return (
-                        <div key={col} className="w-3 flex-shrink-0 text-[9px] font-bold leading-none text-zinc-600">
+                        <div key={col} className="w-[11px] flex-shrink-0 leading-none overflow-visible whitespace-nowrap">
                           {mp ? mp.label : ''}
                         </div>
                       );
                     })}
                   </div>
 
-                  <div className="flex gap-1">
-                    <div className="flex flex-col gap-1 mr-1">
+                  <div className="flex gap-[3px]">
+                    <div className="flex flex-col gap-[3px] w-8 shrink-0">
                       {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((d, i) => (
-                        <div key={i} className="h-3 text-[9px] font-bold leading-none flex items-center text-zinc-600">{d}</div>
+                        <div key={i} className="h-[11px] leading-[11px]">{d}</div>
                       ))}
                     </div>
                     {data.contributions.weeks.map((week, wi) => (
-                      <div key={wi} className="flex flex-col gap-1">
+                      <div
+                        key={wi}
+                        // A first week that starts mid-week sits at the bottom, like GitHub
+                        className={`flex flex-col gap-[3px] ${wi === 0 ? 'justify-end' : ''}`}
+                      >
                         {week.contributionDays.map((day) => (
-                          <HeatCell key={day.date} day={day} maxCount={maxDayCount} />
+                          <HeatCell key={day.date} day={day} label={dayLabel(day)} />
                         ))}
                       </div>
                     ))}
                   </div>
 
-                  <div className="flex items-center gap-1.5 mt-3 justify-end font-mono-brut">
-                    <span className="text-[10px] text-zinc-600">{'// '}{t('น้อย', 'less')}</span>
-                    {[
-                      'bg-brut-cream',
-                      'bg-brut-yellow opacity-40',
-                      'bg-brut-yellow opacity-70',
-                      'bg-brut-yellow',
-                      'bg-brut-pink',
-                    ].map((c, i) => (
-                      <div key={i} className={`w-3 h-3 border border-brut-ink ${c}`} />
-                    ))}
-                    <span className="text-[10px] text-zinc-600">{t('มาก', 'more')}</span>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 justify-between">
+                    <a
+                      href="https://github.com/wasu101"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-brut-ink hover:underline"
+                    >
+                      @wasu101 · {t('ดูบน GitHub', 'view on GitHub')} ↗
+                    </a>
+                    <div className="flex items-center gap-[3px]">
+                      <span className="mr-1">{t('น้อย', 'Less')}</span>
+                      {LEVEL_COLORS.map((c) => (
+                        <div key={c} className="w-[11px] h-[11px] rounded-[2px] outline outline-1 -outline-offset-1 outline-black/[0.06]" style={{ background: c }} />
+                      ))}
+                      <span className="ml-1">{t('มาก', 'More')}</span>
+                    </div>
                   </div>
                 </div>
               </div>

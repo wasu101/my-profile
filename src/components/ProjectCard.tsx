@@ -2,6 +2,7 @@
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { EyeIcon, CodeBracketIcon } from "@heroicons/react/24/outline";
+import { techLogo } from "@/data/techStack";
 
 interface ProjectCardProps {
   title: string;
@@ -15,38 +16,7 @@ interface ProjectCardProps {
 const techColors = ['bg-brut-yellow', 'bg-brut-cyan', 'bg-brut-pink', 'bg-brut-lime', 'bg-brut-orange', 'bg-brut-violet'];
 const cardBg     = ['bg-brut-yellow', 'bg-brut-cyan', 'bg-brut-pink', 'bg-brut-lime', 'bg-brut-orange', 'bg-brut-violet'];
 
-const getTechLogo = (techName: string): string | null => {
-  const logoMap: Record<string, string> = {
-    'Python': 'python/python-original.svg',
-    'FastAPI': 'fastapi/fastapi-original.svg',
-    'Django': 'django/django-plain.svg',
-    'React': 'react/react-original.svg',
-    'Next.js': 'nextjs/nextjs-original.svg',
-    'TypeScript': 'typescript/typescript-original.svg',
-    'JavaScript': 'javascript/javascript-original.svg',
-    'Node.js': 'nodejs/nodejs-original.svg',
-    'PostgreSQL': 'postgresql/postgresql-original.svg',
-    'MySQL': 'mysql/mysql-original.svg',
-    'MongoDB': 'mongodb/mongodb-original.svg',
-    'OpenCV': 'opencv/opencv-original.svg',
-    'Docker': 'docker/docker-original.svg',
-    'Tailwind CSS': 'tailwindcss/tailwindcss-original.svg',
-    'Prisma': 'prisma/prisma-original.svg',
-    'WordPress': 'wordpress/wordpress-original.svg',
-    'Linux': 'linux/linux-original.svg',
-    'SQLite': 'sqlite/sqlite-original.svg',
-    'Git': 'git/git-original.svg',
-    'Flask': 'flask/flask-original.svg',
-    'Material-UI': 'materialui/materialui-original.svg',
-    'AWS Amplify': 'amazonwebservices/amazonwebservices-original-wordmark.svg',
-    'Amazon S3': 'amazonwebservices/amazonwebservices-original-wordmark.svg',
-    'AWS Cognito': 'amazonwebservices/amazonwebservices-original-wordmark.svg',
-    'Amazon EC2': 'amazonwebservices/amazonwebservices-original-wordmark.svg',
-    'Mailu': 'docker/docker-original.svg',
-  };
-  const slug = logoMap[techName];
-  return slug ? `https://raw.githubusercontent.com/devicons/devicon/master/icons/${slug}` : null;
-};
+const getTechLogo = techLogo;
 
 const ProjectCard = ({ title, description, tech, demoLink, image, index }: ProjectCardProps) => {
   const bg = cardBg[index % cardBg.length];

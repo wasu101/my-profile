@@ -9,6 +9,9 @@ frontend:
   phases:
     build:
       commands:
+        # Amplify console env vars exist only during the build; write the ones the
+        # Next.js server needs at runtime into .env.production (gitignored)
+        - if [ -n "$GITHUB_TOKEN" ]; then echo "GITHUB_TOKEN=$GITHUB_TOKEN" >> .env.production; fi
         - npm run build
   artifacts:
     baseDirectory: .next

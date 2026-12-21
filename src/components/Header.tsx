@@ -44,7 +44,7 @@ const Header = () => {
             </span>
             <span className="hidden xs:inline sm:inline font-mono-brut font-bold text-sm sm:text-base tracking-tight truncate">
               <span className="text-brut-ink">{t('วรกันต์', 'worrakan')}</span>
-              <span className="bg-brut-yellow text-brut-ink px-1 ml-0.5">.me</span>
+              <span className="bg-brut-yellow text-brut-ink px-1 ml-0.5">.dev</span>
             </span>
           </Link>
 
