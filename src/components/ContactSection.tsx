@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { EnvelopeIcon, MapPinIcon, CodeBracketIcon } from "@heroicons/react/24/outline";
 import AnimatedBlobs from "@/components/AnimatedBlobs";
+import ScrambleText from '@/components/ScrambleText';
+import ContactForm from '@/components/ContactForm';
 
 const ContactSection = () => {
   const { t } = useLanguage();
@@ -17,7 +19,7 @@ const ContactSection = () => {
     <section id="contact" className="relative px-4 sm:px-6 py-16 sm:py-20 bg-brut-pink border-y-[4px] border-brut-ink overflow-hidden">
       <div className="absolute inset-0 opacity-[0.10] brut-stripes-thin pointer-events-none animate-brut-drift-rev" />
       <AnimatedBlobs variant="contact" />
-      <div className="relative max-w-5xl mx-auto">
+      <div className="relative z-10 max-w-5xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -29,9 +31,9 @@ const ContactSection = () => {
             curl --request POST /contact
           </span>
           <h3 className="brut-heading text-3xl sm:text-4xl md:text-5xl">
-            {t('ทักทาย', "LET'S")}{' '}
+            <ScrambleText text={t('ทักทาย', "LET'S")} />{' '}
             <span className="bg-brut-lime inline-block px-3 py-1 brut-border brut-shadow-md -rotate-1">
-              {t('กันได้', 'TALK!')}
+              <ScrambleText text={t('กันได้', 'TALK!')} />
             </span>
           </h3>
           <p className="mt-4 font-medium text-sm sm:text-base max-w-xl mx-auto">
@@ -76,21 +78,14 @@ const ContactSection = () => {
           })}
         </div>
 
-        {/* Fake HTTP response */}
+        {/* Reply form: sends to my inbox through /api/contact (Resend) */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ delay: 0.2, duration: 0.4 }}
-          className="max-w-full sm:max-w-2xl mx-auto mb-8 bg-brut-ink text-brut-cream brut-border brut-shadow-md font-mono-brut text-[10px] sm:text-xs"
         >
-          <div className="flex items-center justify-between px-3 py-1.5 border-b-2 border-brut-yellow/40 text-brut-cream/70">
-            <span>response.http</span>
-            <span className="text-[#B4FF39]">● 200 OK</span>
-          </div>
-          <pre className="px-3 py-2 leading-relaxed whitespace-pre overflow-x-auto">
-<span className="text-zinc-500">HTTP/1.1</span> <span className="text-[#B4FF39]">200 OK</span>{'\n'}<span className="text-zinc-500">Content-Type:</span> application/json{'\n'}<span className="text-zinc-500">X-Powered-By:</span> caffeine{'\n'}{'\n'}<span className="text-zinc-500">&#123;</span> <span className="text-brut-yellow">&quot;status&quot;</span>: <span className="text-[#B4FF39]">&quot;ready_to_collab&quot;</span> <span className="text-zinc-500">&#125;</span>
-          </pre>
+          <ContactForm />
         </motion.div>
 
         <motion.div

@@ -5,12 +5,24 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRightIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { loadPublicProjects, type DisplayProject } from '@/lib/projects';
-import ScrambleText from './ScrambleText';
+import type { BootStep } from './GalaxyCanvas';
+import ScrambleText from '@/components/ScrambleText';
 import type { GalaxyLink, GalaxyNode } from './GalaxyCanvas';
 import { canonicalTech } from '@/data/techStack';
 
 // three.js (~150 kB gz) is downloaded only when this section is about to be seen
-const GalaxyCanvas = dynamic(() => import('./GalaxyCanvas'), { ssr: false });
+const loadGalaxy = () => import('./GalaxyCanvas');
+const GalaxyCanvas = dynamic(loadGalaxy, { ssr: false });
+
+const BOOT_LINES: { step: BootStep | 'fetch'; th: string; en: string }[] = [
+  { step: 'fetch', th: 'ดึงข้อมูลผลงาน', en: 'fetching projects' },
+  { step: 'engine', th: 'เปิด WebGL renderer', en: 'starting webgl renderer' },
+  { step: 'layout', th: 'จัดตำแหน่งกราฟ', en: 'solving force layout' },
+  { step: 'scene', th: 'สร้างโหนดและเส้นเชื่อม', en: 'building nodes + links' },
+  { step: 'labels', th: 'วาดป้ายชื่อ', en: 'drawing labels' },
+  { step: 'shaders', th: 'คอมไพล์ shader', en: 'compiling shaders' },
+];
+const ORDER = ['fetch', 'engine', 'layout', 'scene', 'labels', 'shaders', 'ready'];
 
 interface Graph {
   nodes: GalaxyNode[];
@@ -55,6 +67,16 @@ export default function TechUniverseSection() {
   const [hovered, setHovered] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  const [boot, setBoot] = useState<{ progress: number; step: BootStep | 'fetch' }>({ progress: 0, step: 'fetch' });
+  const [ready, setReady] = useState(false);
+
+  // Fetch the three.js chunk while the browser is idle after the page loads,
+  // so it is already parsed when the visitor scrolls here
+  useEffect(() => {
+    const ric = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500));
+    const id = ric(() => void loadGalaxy(), { timeout: 4000 });
+    return () => (window.cancelIdleCallback ?? clearTimeout)(id as number);
+  }, []);
 
   // Start loading data + three.js a little before the section scrolls in
   useEffect(() => {
@@ -67,7 +89,7 @@ export default function TechUniverseSection() {
           io.disconnect();
         }
       },
-      { rootMargin: '600px 0px' },
+      { rootMargin: '1200px 0px' },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -98,7 +120,7 @@ export default function TechUniverseSection() {
     >
       <div aria-hidden className="absolute inset-0 opacity-[0.10] brut-dots pointer-events-none animate-brut-drift" />
 
-      <div className="max-w-7xl mx-auto relative">
+      <div className="max-w-7xl mx-auto relative z-10">
         <div className="text-center mb-8 sm:mb-10">
           <span className="code-tag mb-4">three.js --render tech-universe</span>
           <h3 className="brut-heading text-3xl sm:text-4xl md:text-5xl">
@@ -151,13 +173,26 @@ export default function TechUniverseSection() {
                 onHover={setHovered}
                 onSelect={setSelected}
                 onError={() => setFailed(true)}
+                onProgress={(progress, step) => setBoot({ progress, step })}
+                onReady={() => setReady(true)}
                 fpsRef={fpsRef}
               />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="font-mono-brut text-xs text-brut-yellow animate-pulse">booting renderer ...</span>
-              </div>
-            )}
+            ) : null}
+
+            {/* Boot screen until the first frame is drawn */}
+            <AnimatePresence>
+              {!ready && !failed && (
+                <motion.div
+                  key="boot"
+                  initial={{ opacity: 1 }}
+                  exit={{ opacity: 0, scale: 1.04 }}
+                  transition={{ duration: 0.5, ease: 'easeOut' }}
+                  className="absolute inset-0 z-10 flex items-center justify-center bg-brut-ink p-4"
+                >
+                  <BootScreen progress={boot.progress} step={boot.step} t={t} />
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Legend + hint */}
             <div className="pointer-events-none absolute left-3 top-3 sm:left-4 sm:top-4 font-mono-brut text-[10px] sm:text-[11px] space-y-1.5">
@@ -312,5 +347,46 @@ function TechInfo({
         ))}
       </ul>
     </>
+  );
+}
+
+function BootScreen({
+  progress,
+  step,
+  t,
+}: {
+  progress: number;
+  step: BootStep | 'fetch';
+  t: (th: string, en: string) => string;
+}) {
+  const at = ORDER.indexOf(step);
+  const pct = Math.round(progress * 100);
+  return (
+    <div className="w-full max-w-sm bg-brut-ink text-brut-cream font-mono-brut text-[11px] sm:text-xs">
+      <div className="flex items-center gap-2 mb-3">
+        <span className="w-3 h-3 bg-brut-yellow animate-spin [animation-duration:1.6s]" />
+        <span className="font-bold text-brut-yellow">{t('กำลังสร้างจักรวาล', 'booting universe')}</span>
+        <span className="ml-auto tabular-nums">{pct}%</span>
+      </div>
+      <div className="h-4 brut-border-2 border-brut-cream bg-brut-ink p-0.5 mb-4">
+        <div
+          className="h-full bg-brut-yellow transition-[width] duration-300 ease-out bg-[repeating-linear-gradient(-45deg,transparent_0_6px,rgba(10,10,10,.25)_6px_12px)]"
+          style={{ width: `${Math.max(pct, 4)}%` }}
+        />
+      </div>
+      <ul className="space-y-1">
+        {BOOT_LINES.map((line, i) => {
+          const done = i < at;
+          const active = i === at;
+          return (
+            <li key={line.step} className={done ? 'text-brut-cream/60' : active ? 'text-brut-cream' : 'text-brut-cream/25'}>
+              <span className={done ? 'text-green-400' : active ? 'text-brut-yellow' : ''}>{done ? '[ok]' : active ? '[..]' : '[  ]'}</span>{' '}
+              {t(line.th, line.en)}
+              {active && <span className="inline-block w-2 h-3 ml-1 align-middle bg-brut-yellow animate-brut-blink" />}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

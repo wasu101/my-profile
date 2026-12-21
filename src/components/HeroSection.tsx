@@ -7,9 +7,12 @@ import TypeWriter from "@/components/TypeWriter";
 import ScrollMouseIndicator from "./ScrollMouseIndicator";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useProfileImage } from '@/lib/site';
+import ScrambleText from '@/components/ScrambleText';
+import { useEffect, useState } from 'react';
+import { BACKDROP_READY_EVENT, isBackdropReady } from '@/components/hero/SiteBackdrop';
 
 // ─── Decorative floating brutalist shapes ────────────────────────────────
-function BrutShapes() {
+function BrutShapes({ hidden }: { hidden: boolean }) {
   const shapes = [
     { className: "bg-brut-pink",   style: { top: '8%',  left: '6%',  width: 70,  height: 70  }, rotate: -10, delay: 0 },
     { className: "bg-brut-cyan",   style: { top: '15%', right: '8%', width: 90,  height: 90  }, rotate: 12,  delay: 0.4, round: true },
@@ -19,7 +22,9 @@ function BrutShapes() {
     { className: "bg-brut-yellow", style: { top: '60%', left: '12%', width: 50, height: 50 }, rotate: 18, delay: 0.5 },
   ];
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+    <div
+      className={`absolute inset-0 pointer-events-none overflow-hidden transition-opacity duration-700 ${hidden ? 'opacity-0' : 'opacity-100'}`}
+    >
       {shapes.map((s, i) => (
         <motion.div
           key={i}
@@ -43,10 +48,18 @@ function BrutShapes() {
 const HeroSection = () => {
   const { t } = useLanguage();
   const profileSrc = useProfileImage();
+  const [backdropReady, setBackdropReady] = useState(false);
+  useEffect(() => {
+    if (isBackdropReady()) setBackdropReady(true);
+    const on = () => setBackdropReady(true);
+    window.addEventListener(BACKDROP_READY_EVENT, on);
+    return () => window.removeEventListener(BACKDROP_READY_EVENT, on);
+  }, []);
 
   return (
     <section className="px-4 sm:px-6 lg:px-8 pt-24 pb-16 sm:pt-28 sm:pb-20 md:py-32 relative min-h-screen flex items-center overflow-hidden">
-      <BrutShapes />
+      {/* the CSS shapes show until the page's 3D backdrop takes over (and stay if WebGL is missing) */}
+      <BrutShapes hidden={backdropReady} />
       <div className="max-w-7xl mx-auto w-full relative z-10">
         <div className="flex flex-col lg:flex-row items-center gap-10 lg:gap-12">
           {/* Text */}
@@ -71,10 +84,10 @@ const HeroSection = () => {
             </div>
 
             <h2 className="brut-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4">
-              {t('สวัสดี ผมชื่อ', "Hi, I'm")}
+              <ScrambleText text={t('สวัสดี ผมชื่อ', "Hi, I'm")} />
               <br />
               <span className="inline-block bg-brut-yellow text-brut-ink px-3 py-1 mt-2 brut-border brut-shadow-md -rotate-1">
-                {t('แจ๊ค!', 'JACK!')}
+                <ScrambleText text={t('แจ๊ค!', 'JACK!')} />
               </span>
               <br />
               <span className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight mt-3 inline-block">

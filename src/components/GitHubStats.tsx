@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform, useInView } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
+import ScrambleText from '@/components/ScrambleText';
 import {
   StarIcon,
   CodeBracketIcon,
@@ -139,7 +140,7 @@ export default function GitHubStats() {
       <div className="text-center mb-8">
         <span className="code-tag mb-3 inline-flex">git remote -v · @wasu101</span>
         <h4 className="brut-heading text-2xl sm:text-3xl mt-2">
-          {t('กิจกรรมบน GitHub', 'GITHUB ACTIVITY')}
+          <ScrambleText text={t('กิจกรรมบน GitHub', 'GITHUB ACTIVITY')} />
         </h4>
       </div>
 

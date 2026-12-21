@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import GitHubStats from "@/components/GitHubStats";
 import AnimatedBlobs from "@/components/AnimatedBlobs";
+import ScrambleText from '@/components/ScrambleText';
 
 const palette = ['bg-brut-yellow', 'bg-brut-cyan', 'bg-brut-pink', 'bg-brut-lime', 'bg-brut-orange', 'bg-brut-violet'];
 
@@ -26,7 +27,7 @@ const AboutSection = () => {
     <section id="about" className="relative px-4 sm:px-6 py-16 sm:py-20 bg-brut-cream border-y-[4px] border-brut-ink overflow-hidden">
       <div className="absolute inset-0 opacity-[0.06] brut-dots pointer-events-none animate-brut-drift" />
       <AnimatedBlobs variant="about" />
-      <div className="relative max-w-7xl mx-auto">
+      <div className="relative z-10 max-w-7xl mx-auto">
         <motion.div
           className="text-center mb-10 sm:mb-14"
           initial={{ opacity: 0, y: -16 }}
@@ -38,10 +39,10 @@ const AboutSection = () => {
             section/about
           </span>
           <h3 className="brut-heading text-3xl sm:text-4xl md:text-5xl">
-            {t('นักพัฒนาผู้หลงใหล', 'PASSIONATE')}
+            <ScrambleText text={t('นักพัฒนาผู้หลงใหล', 'PASSIONATE')} />
             <br />
             <span className="bg-brut-cyan inline-block px-3 py-1 brut-border brut-shadow-sm -rotate-1 mt-2">
-              {t('ในเทคโนโลยี', 'DEVELOPER')}
+              <ScrambleText text={t('ในเทคโนโลยี', 'DEVELOPER')} />
             </span>
           </h3>
         </motion.div>
@@ -82,7 +83,7 @@ const AboutSection = () => {
             interface CoreSkills
           </span>
           <h4 className="brut-heading text-2xl sm:text-3xl">
-            {t('ทักษะหลักของผม', 'MY CORE SKILLS')}
+            <ScrambleText text={t('ทักษะหลักของผม', 'MY CORE SKILLS')} />
           </h4>
         </motion.div>
 

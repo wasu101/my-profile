@@ -6,6 +6,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useState, useCallback, useRef, useEffect } from "react";
 import AnimatedBlobs from "@/components/AnimatedBlobs";
 import { loadPublicProjects, type DisplayProject } from "@/lib/projects";
+import ScrambleText from '@/components/ScrambleText';
 
 const ProjectsSection = () => {
   const { t } = useLanguage();
@@ -38,22 +39,39 @@ const ProjectsSection = () => {
   const [realIdx, setRealIdx] = useState(0);
   const x = useMotionValue(0);
   const trackRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const cardWidthRef = useRef(0);
   const isMoving = useRef(false);
+  // card size comes from the space actually left between the arrows (not the screen width),
+  // so a card is never cut off on phones
+  const [cardW, setCardW] = useState(0);
+  const [gap, setGap] = useState(24);
 
   useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
     const measure = () => {
-      if (!trackRef.current) return;
-      const card = trackRef.current.children[0] as HTMLElement;
-      if (!card) return;
-      const gap = 24;
-      cardWidthRef.current = card.getBoundingClientRect().width + gap;
-      virtualIdxRef.current = CLONES;
-      x.set(-CLONES * cardWidthRef.current);
+      const w = el.clientWidth;
+      if (!w) return;
+      const perView = w < 560 ? 1 : w < 900 ? 2 : 3;
+      const g = w < 560 ? 16 : 24;
+      // keep room for the card's offset shadow on the right
+      const cw = Math.min(Math.floor((w - 8 - g * (perView - 1)) / perView), 420);
+      setGap(g);
+      setCardW(cw);
+      cardWidthRef.current = cw + g;
+      // stay on the same project after a resize
+      x.set(-virtualIdxRef.current * cardWidthRef.current);
     };
     measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [x, CLONES]);
+
+  useEffect(() => {
+    virtualIdxRef.current = CLONES;
+    x.set(-CLONES * cardWidthRef.current);
   }, [x, CLONES]);
 
   const goTo = useCallback((vIdx: number, instant = false) => {
@@ -91,15 +109,15 @@ const ProjectsSection = () => {
     <section id="projects" className="relative px-4 sm:px-6 py-16 sm:py-20 bg-brut-cyan border-y-[4px] border-brut-ink overflow-hidden">
       <div className="absolute inset-0 opacity-[0.10] brut-dots pointer-events-none animate-brut-drift" />
       <AnimatedBlobs variant="projects" />
-      <div className="max-w-7xl mx-auto relative">
+      <div className="max-w-7xl mx-auto relative z-10">
         <div className="text-center mb-10 sm:mb-14">
           <span className="code-tag mb-4">
             git log --oneline projects/
           </span>
           <h3 className="brut-heading text-3xl sm:text-4xl md:text-5xl">
-            {t('ผลงาน', 'FEATURED')}{' '}
+            <ScrambleText text={t('ผลงาน', 'FEATURED')} />{' '}
             <span className="inline-block bg-brut-lime text-brut-ink px-3 py-1 brut-border brut-shadow-md -rotate-1">
-              {t('โดดเด่น', 'WORK')}
+              <ScrambleText text={t('โดดเด่น', 'WORK')} />
             </span>
           </h3>
           <p className="mt-3 text-sm sm:text-base font-medium">
@@ -117,11 +135,17 @@ const ProjectsSection = () => {
             <ChevronLeftIcon className="w-5 h-5" strokeWidth={3} />
           </button>
 
-          <div className="relative overflow-hidden flex-1 min-w-0 py-3">
+          <div ref={viewportRef} className="relative overflow-hidden flex-1 min-w-0 py-3">
             <motion.div
               ref={trackRef}
-              style={{ x }}
-              className="flex gap-6 will-change-transform"
+              style={{ x, gap, touchAction: 'pan-y' }}
+              className="flex will-change-transform"
+              // swipe left / right on touch screens
+              onPanEnd={(_, info) => {
+                if (Math.abs(info.offset.x) < 40 || Math.abs(info.offset.x) < Math.abs(info.offset.y)) return;
+                if (info.offset.x < 0) next();
+                else prev();
+              }}
             >
               {items === null && (
                 <div className="w-full py-16 text-center font-mono-brut text-sm">
@@ -133,8 +157,8 @@ const ProjectsSection = () => {
                 return (
                   <div
                     key={`${i}-${project.title}`}
-                    className="flex-shrink-0 w-[calc(33.333vw-6rem)] max-md:w-[calc(50vw-5rem)] max-sm:w-[calc(100vw-6rem)]"
-                    style={{ maxWidth: 420 }}
+                    className="flex-shrink-0"
+                    style={{ width: cardW || undefined }}
                   >
                     <ProjectCard {...project} index={realI} />
                   </div>
@@ -186,7 +210,7 @@ const ProjectsSection = () => {
         >
           <div className="bg-brut-yellow brut-border brut-shadow-lg p-6 sm:p-8 max-w-3xl mx-auto -rotate-1">
             <h4 className="brut-heading text-2xl sm:text-3xl mb-3">
-              {t('สนใจร่วมงานกัน?', 'WANT TO COLLABORATE?')}
+              <ScrambleText text={t('สนใจร่วมงานกัน?', 'WANT TO COLLABORATE?')} />
             </h4>
             <p className="font-medium mb-6 max-w-xl mx-auto text-sm sm:text-base">
               {t(

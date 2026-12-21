@@ -24,6 +24,10 @@ interface Props {
   onHover: (index: number | null) => void;
   onSelect: (index: number | null) => void;
   onError: () => void;
+  /** boot progress, 0..1, with the step being worked on */
+  onProgress?: (progress: number, step: BootStep) => void;
+  /** first frame is on screen */
+  onReady?: () => void;
   fpsRef: RefObject<HTMLSpanElement | null>;
 }
 
@@ -155,11 +159,31 @@ function makeDotTexture() {
 }
 
 /* ---------- component ---------- */
-export default function GalaxyCanvas({ nodes, links, selected, reducedMotion, onHover, onSelect, onError, fpsRef }: Props) {
+
+export type BootStep = 'engine' | 'layout' | 'scene' | 'labels' | 'shaders' | 'ready';
+
+/** Let the browser paint and handle scrolling before the next chunk of setup work */
+const breathe = () =>
+  new Promise<void>((resolve) => {
+    if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout: 120 });
+    else requestAnimationFrame(() => setTimeout(resolve, 0));
+  });
+export default function GalaxyCanvas({
+  nodes,
+  links,
+  selected,
+  reducedMotion,
+  onHover,
+  onSelect,
+  onError,
+  onProgress,
+  onReady,
+  fpsRef,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<number | null>(selected);
-  const callbacks = useRef({ onHover, onSelect, onError });
-  callbacks.current = { onHover, onSelect, onError };
+  const callbacks = useRef({ onHover, onSelect, onError, onProgress, onReady });
+  callbacks.current = { onHover, onSelect, onError, onProgress, onReady };
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -176,11 +200,15 @@ export default function GalaxyCanvas({ nodes, links, selected, reducedMotion, on
       // labels are drawn with the site's mono font
       const font = getComputedStyle(document.body).getPropertyValue('--font-mono').trim() || 'monospace';
       await document.fonts?.ready;
+      const progress = (p: number, step: BootStep) => callbacks.current.onProgress?.(p, step);
+      progress(0.1, 'engine');
+      await breathe();
       if (disposed) return;
 
       let renderer: THREE.WebGLRenderer;
       try {
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        // same GPU as the hero backdrop: asking for 'high-performance' made Macs switch GPUs (~0.8 s freeze)
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
       } catch {
         callbacks.current.onError();
         return;
@@ -193,7 +221,18 @@ export default function GalaxyCanvas({ nodes, links, selected, reducedMotion, on
       renderer.domElement.style.display = 'block';
       // vertical swipes keep scrolling the page on touch screens
       renderer.domElement.style.touchAction = 'pan-y';
+      // hidden until the first frame is ready, then faded in
+      renderer.domElement.style.opacity = '0';
+      renderer.domElement.style.transition = 'opacity 600ms ease-out';
       container.appendChild(renderer.domElement);
+      // stop here if the section unmounts while booting
+      const abandoned = () => {
+        if (!disposed) return false;
+        renderer.dispose();
+        renderer.forceContextLoss();
+        renderer.domElement.remove();
+        return true;
+      };
 
       const scene = new THREE.Scene();
       scene.fog = new THREE.Fog(0x0a0a0a, 70, 170);
@@ -232,6 +271,10 @@ export default function GalaxyCanvas({ nodes, links, selected, reducedMotion, on
       rim.position.set(-40, -20, -30);
       scene.add(rim);
 
+      progress(0.25, 'layout');
+      await breathe();
+      if (abandoned()) return;
+
       /* ---- data ---- */
       const targets = computeLayout(nodes, links);
       const N = nodes.length;
@@ -255,6 +298,10 @@ export default function GalaxyCanvas({ nodes, links, selected, reducedMotion, on
         neighbours[source].add(target);
         neighbours[target].add(source);
       });
+
+      progress(0.4, 'scene');
+      await breathe();
+      if (abandoned()) return;
 
       /* ---- meshes (instanced: one draw call per kind) ---- */
       const boxGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -338,17 +385,30 @@ export default function GalaxyCanvas({ nodes, links, selected, reducedMotion, on
       const stars = new THREE.Points(starGeo, starMat);
       scene.add(stars);
 
+      progress(0.55, 'labels');
+      await breathe();
+      if (abandoned()) return;
+
       /* ---- labels (sprites drawn once into canvas textures) ---- */
-      const labels = nodes.map((node) => {
+      const labels: { sprite: THREE.Sprite; material: THREE.SpriteMaterial; texture: THREE.CanvasTexture }[] = [];
+      // a few per pause: drawing + uploading every label at once was one long freeze
+      for (let i = 0; i < nodes.length; i++) {
+        if (i > 0 && i % 6 === 0) {
+          progress(0.55 + (i / nodes.length) * 0.25, 'labels');
+          await breathe();
+          if (abandoned()) return;
+        }
+        const node = nodes[i];
         const { texture, aspect } = makeLabel(node.label, node.kind, font);
+        renderer.initTexture(texture);
         const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
         const sprite = new THREE.Sprite(material);
         const h = node.kind === 'project' ? 1.55 : 1.25;
         sprite.scale.set(h * aspect, h, 1);
         sprite.renderOrder = 2;
         scene.add(sprite);
-        return { sprite, material, texture };
-      });
+        labels.push({ sprite, material, texture });
+      }
 
       /* ---- interaction ---- */
       const raycaster = new THREE.Raycaster();
@@ -437,6 +497,7 @@ export default function GalaxyCanvas({ nodes, links, selected, reducedMotion, on
       let fpsTime = 0;
       let slowFor = 0;
 
+      let shown = false;
       const tick = () => {
         const dt = Math.min(clock.getDelta(), 0.05);
         elapsed += dt;
@@ -552,6 +613,11 @@ export default function GalaxyCanvas({ nodes, links, selected, reducedMotion, on
         controls.update(dt);
 
         renderer.render(scene, camera);
+        if (!shown) {
+          shown = true;
+          renderer.domElement.style.opacity = '1';
+          callbacks.current.onReady?.();
+        }
 
         // fps meter + automatic quality drop if the device struggles
         frames++;
@@ -570,6 +636,37 @@ export default function GalaxyCanvas({ nodes, links, selected, reducedMotion, on
           fpsTime = 0;
         }
       };
+
+      /* ---- shaders: compile in the background where the GPU driver allows it ---- */
+      progress(0.85, 'shaders');
+      await breathe();
+      if (abandoned()) return;
+      try {
+        await renderer.compileAsync(scene, camera);
+      } catch {
+        // older drivers: they compile on the first frame instead
+      }
+      if (abandoned()) return;
+
+      // The GPU builds each material's pipeline on its first draw (~170 ms all at once on an Intel Mac).
+      // Draw them one at a time, a frame apart, so no single frame stalls.
+      resize();
+      const drawables = scene.children.filter(
+        (o) => (o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite,
+      );
+      const wasVisible = drawables.map((o) => o.visible);
+      const warmed = new Set<string>();
+      for (const obj of drawables) {
+        const key = (obj as THREE.Sprite).isSprite ? 'sprite' : obj.uuid;
+        if (warmed.has(key)) continue;
+        warmed.add(key);
+        drawables.forEach((o) => (o.visible = o === obj));
+        renderer.render(scene, camera);
+        await breathe();
+        if (abandoned()) return;
+      }
+      drawables.forEach((o, i) => (o.visible = wasVisible[i]));
+      progress(1, 'ready');
 
       let inView = false;
       const setRunning = () => {

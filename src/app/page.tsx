@@ -11,6 +11,7 @@ import ScrollProgress from "@/components/ScrollProgress";
 import Header from "@/components/Header";
 import SplashLoader from "@/components/SplashLoader";
 import { CrossMarquee, TechMarquee, TextMarquee } from '@/components/Marquee';
+import SiteBackdrop from '@/components/hero/SiteBackdrop';
 
 const fadeUp: Variants = {
   hidden: { opacity: 0, y: 28 },
@@ -70,6 +71,8 @@ export default function Home() {
         />
 
         <main className="relative z-10">
+          {/* one three.js scene through every section */}
+          <SiteBackdrop />
           <motion.div initial="hidden" animate="visible" variants={fadeUp}>
             <HeroSection />
           </motion.div>

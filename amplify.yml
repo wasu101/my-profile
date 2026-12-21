@@ -11,7 +11,11 @@ frontend:
       commands:
         # Amplify console env vars exist only during the build; write the ones the
         # Next.js server needs at runtime into .env.production (gitignored)
-        - if [ -n "$GITHUB_TOKEN" ]; then echo "GITHUB_TOKEN=$GITHUB_TOKEN" >> .env.production; fi
+        - |
+          for v in GITHUB_TOKEN RESEND_API_KEY CONTACT_TO_EMAIL CONTACT_FROM_EMAIL CONTACT_FORM_SECRET TURNSTILE_SECRET_KEY; do
+            val=$(printenv "$v" || true)
+            if [ -n "$val" ]; then echo "$v=$val" >> .env.production; fi
+          done
         - npm run build
   artifacts:
     baseDirectory: .next

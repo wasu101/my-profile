@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import AnimatedBlobs from "@/components/AnimatedBlobs";
 import { skills } from "@/data/techStack";
+import ScrambleText from '@/components/ScrambleText';
 
 const palette = ['bg-brut-yellow', 'bg-brut-cyan', 'bg-brut-pink', 'bg-brut-lime', 'bg-brut-orange', 'bg-brut-violet'];
 
@@ -16,7 +17,7 @@ const SkillsSection = () => {
       <div className="absolute inset-0 opacity-[0.12] brut-dots pointer-events-none animate-brut-drift-rev" />
       <AnimatedBlobs variant="skills" />
 
-      <div className="relative max-w-6xl mx-auto">
+      <div className="relative z-10 max-w-6xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -28,9 +29,9 @@ const SkillsSection = () => {
             import &#123; stack &#125; from &apos;./tech&apos;
           </span>
           <h2 className="brut-heading text-3xl sm:text-4xl md:text-5xl">
-            {t('เครื่องมือ', 'TOOLS &')}{' '}
+            <ScrambleText text={t('เครื่องมือ', 'TOOLS &')} />{' '}
             <span className="bg-brut-pink text-brut-ink inline-block px-3 py-1 brut-border brut-shadow-md -rotate-1">
-              {t('ที่ใช้', 'TECH')}
+              <ScrambleText text={t('ที่ใช้', 'TECH')} />
             </span>
           </h2>
           <p className="mt-4 text-sm sm:text-base font-medium opacity-90 max-w-xl mx-auto">
