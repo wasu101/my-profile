@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Anuphan, JetBrains_Mono } from "next/font/google";
+import { Anuphan, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import StatusBar from "@/components/StatusBar";
 import AmplifyConfig from "@/components/AmplifyConfig";
+import { themeInitScript } from "@/lib/theme";
 
 const kanit = Anuphan({
   subsets: ["thai", "latin"],
@@ -17,6 +18,14 @@ const mono = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "700"],
   variable: "--font-mono",
+  display: "swap",
+});
+
+// display grotesk for the Swiss theme (Thai falls back to Anuphan)
+const swiss = Inter_Tight({
+  subsets: ["latin"],
+  weight: ["500", "700", "800"],
+  variable: "--font-swiss",
   display: "swap",
 });
 
@@ -67,9 +76,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body
-        className={`${kanit.variable} ${mono.variable} font-kanit antialiased bg-brut-cream text-brut-ink overflow-x-hidden`}
+        className={`${kanit.variable} ${mono.variable} ${swiss.variable} font-kanit antialiased bg-brut-cream text-brut-ink overflow-x-hidden`}
       >
         <AmplifyConfig />
         <LanguageProvider>

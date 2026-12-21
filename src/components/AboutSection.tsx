@@ -98,7 +98,7 @@ const AboutSection = () => {
               whileHover={{ y: -4, rotate: index % 2 === 0 ? -1 : 1 }}
               className={`group relative overflow-hidden brut-border brut-shadow-md ${palette[index % palette.length]}`}
             >
-              <div className="relative aspect-video overflow-hidden border-b-[3px] border-brut-ink">
+              <div className="swiss-photo relative aspect-video overflow-hidden border-b-[3px] border-brut-ink">
                 <Image
                   src={skill.image}
                   alt={skill.title}

@@ -25,7 +25,7 @@ declare global {
 }
 
 const fieldClass =
-  'w-full bg-white text-brut-ink brut-border-2 px-3 py-2.5 text-sm font-medium outline-none transition-shadow placeholder:text-zinc-400 focus:shadow-[4px_4px_0_0_#FFD60A] focus:-translate-x-px focus:-translate-y-px aria-[invalid=true]:border-brut-pink aria-[invalid=true]:shadow-[4px_4px_0_0_#E84A6B]';
+  'w-full bg-white text-brut-ink brut-border-2 px-3 py-2.5 text-sm font-medium outline-none transition-shadow placeholder:text-zinc-400 focus:shadow-[4px_4px_0_0_var(--c-yellow)] focus:-translate-x-px focus:-translate-y-px aria-[invalid=true]:border-brut-pink aria-[invalid=true]:shadow-[4px_4px_0_0_var(--c-pink)]';
 
 export default function ContactForm() {
   const { t, language } = useLanguage();
@@ -149,9 +149,9 @@ export default function ContactForm() {
         <span
           className={cn(
             'ml-auto px-1.5 font-bold',
-            status.kind === 'sent' && 'bg-[#B4FF39] text-brut-ink',
+            status.kind === 'sent' && 'bg-brut-ok text-brut-ink',
             status.kind === 'error' && 'bg-brut-pink text-brut-ink',
-            (status.kind === 'idle' || sending) && 'text-[#B4FF39]',
+            (status.kind === 'idle' || sending) && 'text-brut-ok',
           )}
         >
           ● {code}
@@ -167,11 +167,11 @@ export default function ContactForm() {
             exit={{ opacity: 0 }}
             className="p-5 sm:p-6 text-xs sm:text-sm leading-relaxed"
           >
-            <p className="text-zinc-500">HTTP/1.1 <span className="text-[#B4FF39]">201 Created</span></p>
+            <p className="text-zinc-500">HTTP/1.1 <span className="text-brut-ok">201 Created</span></p>
             <p className="mt-3">
               <span className="text-zinc-500">&#123;</span> <span className="text-brut-yellow">&quot;status&quot;</span>:{' '}
-              <span className="text-[#B4FF39]">&quot;delivered&quot;</span>, <span className="text-brut-yellow">&quot;reply&quot;</span>:{' '}
-              <span className="text-[#B4FF39]">&quot;{t('จะตอบกลับทางอีเมลเร็วๆ นี้', 'soon, by email')}&quot;</span>{' '}
+              <span className="text-brut-ok">&quot;delivered&quot;</span>, <span className="text-brut-yellow">&quot;reply&quot;</span>:{' '}
+              <span className="text-brut-ok">&quot;{t('จะตอบกลับทางอีเมลเร็วๆ นี้', 'soon, by email')}&quot;</span>{' '}
               <span className="text-zinc-500">&#125;</span>
             </p>
             <p className="mt-4 font-sans font-semibold text-brut-cream">
@@ -279,7 +279,7 @@ export default function ContactForm() {
               <button
                 type="submit"
                 disabled={sending}
-                className="inline-flex items-center justify-center gap-2 bg-brut-yellow text-brut-ink font-extrabold px-5 py-3 brut-border-2 shadow-[4px_4px_0_0_#E84A6B] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#E84A6B] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all disabled:opacity-70 disabled:cursor-wait"
+                className="inline-flex items-center justify-center gap-2 bg-brut-yellow text-brut-ink font-extrabold px-5 py-3 brut-border-2 shadow-[4px_4px_0_0_var(--c-pink)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--c-pink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all disabled:opacity-70 disabled:cursor-wait"
               >
                 {sending ? (
                   <>

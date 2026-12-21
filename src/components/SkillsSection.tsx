@@ -48,11 +48,11 @@ const SkillsSection = () => {
               <span className="flex gap-1">
                 <span className="w-2 h-2 rounded-full bg-brut-pink" />
                 <span className="w-2 h-2 rounded-full bg-brut-yellow" />
-                <span className="w-2 h-2 rounded-full bg-[#B4FF39]" />
+                <span className="w-2 h-2 rounded-full bg-brut-ok" />
               </span>
             </div>
             <pre className="px-3 py-2 leading-relaxed text-brut-cream whitespace-pre overflow-x-auto">
-<span className="text-zinc-500">&#123;</span>{'\n'}  <span className="text-brut-yellow">&quot;dependencies&quot;</span>: <span className="text-zinc-500">&#123;</span>{'\n'}    <span className="text-brut-cream">&quot;experience&quot;</span>: <span className="text-[#B4FF39]">&quot;^5.0&quot;</span>,{'\n'}    <span className="text-brut-cream">&quot;coffee&quot;</span>: <span className="text-[#B4FF39]">&quot;latest&quot;</span>{'\n'}  <span className="text-zinc-500">&#125;</span>{'\n'}<span className="text-zinc-500">&#125;</span>
+<span className="text-zinc-500">&#123;</span>{'\n'}  <span className="text-brut-yellow">&quot;dependencies&quot;</span>: <span className="text-zinc-500">&#123;</span>{'\n'}    <span className="text-brut-cream">&quot;experience&quot;</span>: <span className="text-brut-ok">&quot;^5.0&quot;</span>,{'\n'}    <span className="text-brut-cream">&quot;coffee&quot;</span>: <span className="text-brut-ok">&quot;latest&quot;</span>{'\n'}  <span className="text-zinc-500">&#125;</span>{'\n'}<span className="text-zinc-500">&#125;</span>
             </pre>
           </div>
         </motion.div>

@@ -1,7 +1,8 @@
 'use client';
 import { motion } from "framer-motion";
 import Image from "next/image";
-import { EyeIcon, CodeBracketIcon } from "@heroicons/react/24/outline";
+import DevArt, { artForTech } from "@/components/art/DevArt";
+import { EyeIcon } from "@heroicons/react/24/outline";
 import { techLogo } from "@/data/techStack";
 
 interface ProjectCardProps {
@@ -28,15 +29,11 @@ const ProjectCard = ({ title, description, tech, demoLink, image, index }: Proje
     >
       <div className={`h-full flex flex-col brut-border brut-shadow-md ${bg}`}>
         {/* Image / placeholder */}
-        <div className="relative h-44 sm:h-48 overflow-hidden border-b-[3px] border-brut-ink bg-white">
+        <div className="swiss-photo relative h-44 sm:h-48 overflow-hidden border-b-[3px] border-brut-ink bg-white">
           {image ? (
             <Image src={image} alt={title} fill className="object-cover" unoptimized={image.startsWith("http")} sizes="(max-width: 640px) 100vw, 420px" />
           ) : (
-            <div className="h-full w-full brut-stripes-thin flex items-center justify-center bg-white">
-              <div className="bg-brut-ink text-brut-cream p-3 brut-border-2">
-                <CodeBracketIcon className="w-10 h-10" />
-              </div>
-            </div>
+            <DevArt name={artForTech(tech, index)} fill title={title} />
           )}
           {/* Tech icons floating */}
           <div className="absolute bottom-2 left-2 flex gap-1.5">

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
+import { getTheme, subscribeTheme, type SiteTheme } from '@/lib/theme';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 export interface GalaxyNode {
@@ -31,15 +32,29 @@ interface Props {
   fpsRef: RefObject<HTMLSpanElement | null>;
 }
 
-// Site theme only: yellow, pink, cream on ink (dim/link are cream at lower brightness)
-const CREAM = new THREE.Color('#F4EFE3');
-const COLORS = {
-  yellow: new THREE.Color('#FFD60A'),
-  pink: new THREE.Color('#E84A6B'),
-  cream: CREAM,
-  dim: CREAM.clone().multiplyScalar(0.16),
-  link: CREAM.clone().multiplyScalar(0.42),
+// Site theme only. Brutal: yellow projects, pink highlights, cream tech. Swiss: red projects and
+// highlights, paper-white tech. The Colors are shared by reference, so recolouring them in place
+// recolours the scene (dim/link are cream at lower brightness).
+const THEME_COLORS: Record<SiteTheme, { yellow: string; pink: string; cream: string }> = {
+  brutal: { yellow: '#FFD60A', pink: '#E84A6B', cream: '#F4EFE3' },
+  swiss: { yellow: '#E3301B', pink: '#E3301B', cream: '#F3F3EF' },
 };
+const COLORS = {
+  yellow: new THREE.Color(),
+  pink: new THREE.Color(),
+  cream: new THREE.Color(),
+  dim: new THREE.Color(),
+  link: new THREE.Color(),
+};
+function syncThemeColors(theme: SiteTheme) {
+  const c = THEME_COLORS[theme];
+  COLORS.yellow.set(c.yellow);
+  COLORS.pink.set(c.pink);
+  COLORS.cream.set(c.cream);
+  COLORS.dim.copy(COLORS.cream).multiplyScalar(0.16);
+  COLORS.link.copy(COLORS.cream).multiplyScalar(0.42);
+}
+syncThemeColors('brutal');
 
 const RADIUS = 24;
 const CAMERA_DISTANCE = 66;
@@ -108,7 +123,8 @@ const easeOutBack = (x: number) => {
 const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3);
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
 
-function makeLabel(text: string, kind: GalaxyNode['kind'], font: string) {
+function makeLabel(text: string, kind: GalaxyNode['kind'], font: string, theme: SiteTheme) {
+  const palette = THEME_COLORS[theme];
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
   const fontSize = 40;
@@ -117,21 +133,22 @@ function makeLabel(text: string, kind: GalaxyNode['kind'], font: string) {
   const padX = 18;
   const w = Math.ceil(ctx.measureText(text).width) + padX * 2;
   const h = fontSize + 26;
-  const shadow = kind === 'project' ? 7 : 0;
+  // offset block shadow is a brutal thing; swiss labels sit flat
+  const shadow = kind === 'project' && theme === 'brutal' ? 7 : 0;
   canvas.width = w + shadow;
   canvas.height = h + shadow;
 
   ctx.font = fontSpec;
   if (shadow) {
-    ctx.fillStyle = '#E84A6B';
+    ctx.fillStyle = palette.pink;
     ctx.fillRect(shadow, shadow, w, h);
   }
-  ctx.fillStyle = kind === 'project' ? '#FFD60A' : '#F4EFE3';
+  ctx.fillStyle = kind === 'project' ? palette.yellow : palette.cream;
   ctx.fillRect(0, 0, w, h);
-  ctx.lineWidth = 4;
+  ctx.lineWidth = theme === 'brutal' ? 4 : 2;
   ctx.strokeStyle = '#0A0A0A';
-  ctx.strokeRect(2, 2, w - 4, h - 4);
-  ctx.fillStyle = '#0A0A0A';
+  ctx.strokeRect(theme === 'brutal' ? 2 : 1, theme === 'brutal' ? 2 : 1, w - (theme === 'brutal' ? 4 : 2), h - (theme === 'brutal' ? 4 : 2));
+  ctx.fillStyle = kind === 'project' && theme === 'swiss' ? '#FFFFFF' : '#0A0A0A';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, padX, h / 2 + 2);
 
@@ -199,6 +216,8 @@ export default function GalaxyCanvas({
     (async () => {
       // labels are drawn with the site's mono font
       const font = getComputedStyle(document.body).getPropertyValue('--font-mono').trim() || 'monospace';
+      let theme = getTheme();
+      syncThemeColors(theme);
       await document.fonts?.ready;
       const progress = (p: number, step: BootStep) => callbacks.current.onProgress?.(p, step);
       progress(0.1, 'engine');
@@ -399,7 +418,7 @@ export default function GalaxyCanvas({
           if (abandoned()) return;
         }
         const node = nodes[i];
-        const { texture, aspect } = makeLabel(node.label, node.kind, font);
+        const { texture, aspect } = makeLabel(node.label, node.kind, font, theme);
         renderer.initTexture(texture);
         const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
         const sprite = new THREE.Sprite(material);
@@ -409,6 +428,25 @@ export default function GalaxyCanvas({
         scene.add(sprite);
         labels.push({ sprite, material, texture });
       }
+
+      /* ---- theme switch: recolour the shared Colors, redraw the labels ---- */
+      const unsubscribeTheme = subscribeTheme(() => {
+        const next = getTheme();
+        if (next === theme) return;
+        theme = next;
+        syncThemeColors(theme);
+        cageMat.color.copy(COLORS.yellow);
+        labels.forEach((label, i) => {
+          const node = nodes[i];
+          const { texture, aspect } = makeLabel(node.label, node.kind, font, theme);
+          label.texture.dispose();
+          label.texture = texture;
+          label.material.map = texture;
+          label.material.needsUpdate = true;
+          const h = node.kind === 'project' ? 1.55 : 1.25;
+          label.sprite.scale.set(h * aspect, h, 1);
+        });
+      });
 
       /* ---- interaction ---- */
       const raycaster = new THREE.Raycaster();
@@ -702,6 +740,7 @@ export default function GalaxyCanvas({
         [boxGeo, icoGeo, linkGeo, pulseGeo, starGeo].forEach((g) => g.dispose());
         [projectMat, techMat, cageMat, linkMat, pulseMat, starMat].forEach((m) => m.dispose());
         dot.dispose();
+        unsubscribeTheme();
         projectMesh.dispose();
         cageMesh.dispose();
         techMesh.dispose();

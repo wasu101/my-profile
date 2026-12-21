@@ -12,6 +12,7 @@ import Header from "@/components/Header";
 import SplashLoader from "@/components/SplashLoader";
 import { CrossMarquee, TechMarquee, TextMarquee } from '@/components/Marquee';
 import SiteBackdrop from '@/components/hero/SiteBackdrop';
+import GallerySection, { PosterMarquee } from '@/components/GallerySection';
 
 const fadeUp: Variants = {
   hidden: { opacity: 0, y: 28 },
@@ -22,16 +23,21 @@ const IntroStrip = () => <TextMarquee set="intro" tone="ink" />;
 const TechStrip = () => <TechMarquee />;
 const WorkStrip = () => <CrossMarquee set="work" />;
 const ContactStrip = () => <TextMarquee set="contact" tone="yellow" reverse />;
+const PosterStrip = () => <PosterMarquee />;
+const PosterStripReverse = () => <PosterMarquee reverse />;
 
 // running-text strips sit between the sections
 const sections = [
   IntroStrip,
   AboutSection,
+  PosterStrip,
   SkillsSection,
   TechStrip,
   TechUniverseSection,
   WorkStrip,
   ProjectsSection,
+  PosterStripReverse,
+  GallerySection,
   ContactStrip,
   ContactSection,
 ];

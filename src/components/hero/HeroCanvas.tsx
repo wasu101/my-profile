@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { getTheme, subscribeTheme } from '@/lib/theme';
 
 /*
  * Page-wide backdrop (fixed behind every section's content), in the site's neo-brutal theme.
@@ -16,7 +17,14 @@ import * as THREE from 'three';
 
 const INK = 0x0a0a0a;
 const ZERO = new THREE.Vector2();
-const PALETTE = [0xffd60a, 0xe84a6b, 0xf4efe3, 0xffd60a, 0xe84a6b, 0xffffff];
+// shape colours per site theme (same slots, so a theme switch only recolours)
+const PALETTES = {
+  brutal: [0xffd60a, 0xe84a6b, 0xf4efe3, 0xffd60a, 0xe84a6b, 0xffffff],
+  swiss: [0xe3301b, 0x111111, 0xffffff, 0xe3301b, 0xffffff, 0x111111],
+} as const;
+const THEME_INK = { brutal: INK, swiss: 0x111111 } as const;
+// outline thickness: chunky for brutal, a hairline for swiss
+const OUTLINE_SCALE = { brutal: 1.12, swiss: 1.045 } as const;
 
 const DOT_VERT = /* glsl */ `
   uniform float uTime;
@@ -142,7 +150,7 @@ export default function HeroCanvas({ reducedMotion, onReady }: { reducedMotion: 
       new THREE.OctahedronGeometry(0.66, 0),
       new THREE.CylinderGeometry(0.45, 0.45, 1, 24),
     ];
-    const mats = PALETTE.map((color) => new THREE.MeshToonMaterial({ color, gradientMap: gradient }));
+    const mats = PALETTES.brutal.map((color) => new THREE.MeshToonMaterial({ color, gradientMap: gradient }));
 
     // edges of the hero, clear of the headline (left) and the photo (right)
     const anchors: [number, number, number, number][] = small
@@ -184,6 +192,21 @@ export default function HeroCanvas({ reducedMotion, onReady }: { reducedMotion: 
       };
     });
     const bodies = shapes.map((s) => s.group.children[1]);
+    const outlines = shapes.map((s) => s.group.children[0]);
+
+    /* ---- theme: recolour in place when the site theme changes ---- */
+    const applyTheme = () => {
+      const theme = getTheme();
+      PALETTES[theme].forEach((c, i) => mats[i].color.setHex(c));
+      outlineMat.color.setHex(THEME_INK[theme]);
+      (dotMat.uniforms.uColor.value as THREE.Color).setHex(THEME_INK[theme]);
+      outlines.forEach((o) => o.scale.setScalar(OUTLINE_SCALE[theme]));
+    };
+    applyTheme();
+    const unsubscribeTheme = subscribeTheme(() => {
+      applyTheme();
+      if (reducedMotion && compiled) renderer.render(scene, camera); // the still frame
+    });
 
     /* ---- sizing: shapes are placed by screen fraction so they stay at the edges ---- */
     const halfSize = new THREE.Vector2();
@@ -412,6 +435,7 @@ export default function HeroCanvas({ reducedMotion, onReady }: { reducedMotion: 
       });
 
     return () => {
+      unsubscribeTheme();
       cancelled = true;
       renderer.setAnimationLoop(null);
       io.disconnect();
