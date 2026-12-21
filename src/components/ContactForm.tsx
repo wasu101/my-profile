@@ -307,7 +307,7 @@ function Label({ text, hint, children }: { text: string; hint?: string; children
           <span className="text-brut-pink">{text.split(' ')[0]}</span>{' '}
           <span className="font-bold text-brut-yellow">{text.split(' ')[1]}</span> =
         </span>
-        {hint && <span className="text-brut-cream/40">{'// '}{hint}</span>}
+        {hint && <span className="text-brut-cream/60">{'// '}{hint}</span>}
       </span>
       {children}
     </label>

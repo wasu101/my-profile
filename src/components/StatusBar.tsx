@@ -44,7 +44,7 @@ const StatusBar = () => {
         <span className="seg hidden lg:inline-flex">UTF-8</span>
         <span className="seg hidden md:inline-flex">LF</span>
         <span className="seg hidden sm:inline-flex">{language.toUpperCase()}</span>
-        <span className="seg seg-pink">{time}</span>
+        <span className="seg seg-pink tabular-nums" suppressHydrationWarning>{time || "--:--:--"}</span>
       </div>
     </div>
   );

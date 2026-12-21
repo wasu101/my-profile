@@ -57,7 +57,7 @@ const ProjectCard = ({ title, description, tech, demoLink, image, index }: Proje
         {/* Body */}
         <div className="bg-white flex-1 p-4 sm:p-5 flex flex-col">
           {/* commit hash header */}
-          <div className="flex items-center justify-between font-mono-brut text-[10px] text-zinc-500 mb-2 pb-1.5 border-b border-dashed border-zinc-300">
+          <div className="flex items-center justify-between font-mono-brut tabular-nums text-[10px] text-zinc-500 mb-2 pb-1.5 border-b border-dashed border-zinc-300">
             <span><span className="text-brut-pink">commit</span> {Math.abs((title.length * 9277 + index * 31337) % 0xfffffff).toString(16).padStart(7, '0').slice(0, 7)}</span>
             <span>#{String(index + 1).padStart(3, '0')}</span>
           </div>

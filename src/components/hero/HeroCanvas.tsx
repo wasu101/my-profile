@@ -20,7 +20,7 @@ const ZERO = new THREE.Vector2();
 // shape colours per site theme (same slots, so a theme switch only recolours)
 const PALETTES = {
   brutal: [0xffd60a, 0xe84a6b, 0xf4efe3, 0xffd60a, 0xe84a6b, 0xffffff],
-  swiss: [0xe3301b, 0x111111, 0xffffff, 0xe3301b, 0xffffff, 0x111111],
+  swiss: [0xf03e24, 0x111111, 0xffffff, 0xf03e24, 0xffffff, 0x111111],
 } as const;
 const THEME_INK = { brutal: INK, swiss: 0x111111 } as const;
 // outline thickness: chunky for brutal, a hairline for swiss

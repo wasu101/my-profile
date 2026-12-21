@@ -73,7 +73,7 @@ export default function GallerySection() {
                     <span className="text-brut-pink font-mono-brut mr-1.5">{String(i + 1).padStart(2, '0')}</span>
                     {language === 'th' ? th : en}
                   </span>
-                  <span className="hidden sm:inline font-mono-brut text-[10px] text-zinc-500 truncate">{sub}</span>
+                  <span className="hidden sm:inline font-mono-brut text-[10px] text-zinc-600 truncate">{sub}</span>
                 </figcaption>
               </motion.figure>
             );

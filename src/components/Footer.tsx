@@ -33,9 +33,9 @@ const Footer = () => {
             <span className="text-brut-yellow">$</span> cat author.json
           </div>
           <pre className="text-[11px] sm:text-sm leading-relaxed text-brut-cream whitespace-pre overflow-x-auto">
-<span className="text-zinc-500">&#123;</span>{'\n'}  <span className="text-brut-yellow">&quot;name&quot;</span>: <span className="text-brut-ok">&quot;{t('วรกันต์ นาไทร', 'Worrakan Nasai')}&quot;</span>,{'\n'}  <span className="text-brut-yellow">&quot;role&quot;</span>: <span className="text-brut-ok">&quot;full-stack + it-specialist&quot;</span>,{'\n'}  <span className="text-brut-yellow">&quot;year&quot;</span>: <span className="text-brut-pink">{year}</span>{'\n'}<span className="text-zinc-500">&#125;</span>
+<span className="text-zinc-400">&#123;</span>{'\n'}  <span className="text-brut-yellow">&quot;name&quot;</span>: <span className="text-brut-ok">&quot;{t('วรกันต์ นาไทร', 'Worrakan Nasai')}&quot;</span>,{'\n'}  <span className="text-brut-yellow">&quot;role&quot;</span>: <span className="text-brut-ok">&quot;full-stack + it-specialist&quot;</span>,{'\n'}  <span className="text-brut-yellow">&quot;year&quot;</span>: <span className="text-brut-pink">{year}</span>{'\n'}<span className="text-zinc-400">&#125;</span>
           </pre>
-          <p className="text-[10px] sm:text-xs mt-3 text-brut-cream/40">
+          <p className="text-[10px] sm:text-xs mt-3 text-brut-cream/60">
             {'// © '}{year} · {t('สงวนลิขสิทธิ์ทั้งหมด', 'all rights reserved')} · EOF
           </p>
         </div>

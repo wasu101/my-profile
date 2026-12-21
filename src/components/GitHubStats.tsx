@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform, useInView } from 'framer-motion';
+import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
 import { useLanguage } from '@/contexts/LanguageContext';
 import ScrambleText from '@/components/ScrambleText';
 import {
@@ -13,18 +13,59 @@ import {
   ChatBubbleLeftRightIcon,
 } from '@heroicons/react/24/outline';
 
+const fmt = (n: number) => n.toLocaleString('en-US');
+
+/**
+ * Counts up once when scrolled into view and always ends on exactly `value`
+ * (a tween with a fixed end, then the exact number is written). Reduced motion: the final number at once.
+ * tabular-nums keeps every digit the same width, so nothing shifts while it counts.
+ */
 function AnimatedNumber({ value }: { value: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: '-40px' });
-  const motionVal = useMotionValue(0);
-  const spring = useSpring(motionVal, { stiffness: 60, damping: 18, mass: 0.8 });
-  const display = useTransform(spring, (v) => Math.round(v).toLocaleString());
+  const reduce = useReducedMotion();
+  const safe = Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+  const [shown, setShown] = useState<number | null>(null);
 
   useEffect(() => {
-    if (inView) motionVal.set(value);
-  }, [inView, value, motionVal]);
+    if (!inView || reduce || safe === 0) return;
+    const controls = animate(0, safe, {
+      duration: Math.min(1.4, 0.6 + Math.log10(safe + 1) * 0.25),
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (v) => setShown(Math.round(v)),
+      onComplete: () => setShown(safe),
+    });
+    return () => {
+      controls.stop();
+      setShown(safe); // never left mid-count
+    };
+  }, [inView, safe, reduce]);
 
-  return <motion.span ref={ref}>{display}</motion.span>;
+  // reduced motion (or nothing to count): the exact number straight away; otherwise 0 until in view
+  const n = reduce || safe === 0 ? safe : shown ?? 0;
+  return (
+    <span ref={ref} className="tabular-nums">
+      {fmt(n)}
+    </span>
+  );
+}
+
+/** share of total in whole percents that add up to exactly 100 (largest remainder) */
+function sharePercents(counts: number[], total: number) {
+  if (total <= 0) return counts.map(() => 0);
+  const raw = counts.map((c) => (c / total) * 100);
+  const out = raw.map(Math.floor);
+  let left = 100 - out.reduce((a, b) => a + b, 0);
+  raw
+    .map((r, i) => ({ i, rem: r - Math.floor(r) }))
+    .sort((a, b) => b.rem - a.rem || a.i - b.i)
+    .forEach(({ i }) => {
+      if (left > 0) {
+        out[i]++;
+        left--;
+      }
+    });
+  return out;
 }
 
 const LANG_COLORS: Record<string, string> = {
@@ -51,6 +92,8 @@ interface Contributions {
 interface GitHubStatsData {
   repos: number; followers: number; following: number; stars: number; forks: number;
   topLanguages: { name: string; count: number }[];
+  /** repos with a primary language (older cached responses may not have it) */
+  languageTotal?: number;
   contributions: Contributions | null;
 }
 
@@ -77,10 +120,20 @@ export default function GitHubStats() {
   const graphRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // one cached server response (revalidated hourly) is the only source; nothing is rendered on the
+    // server, so hydration never sees numbers that could differ from what the client shows
+    let active = true;
     fetch('/api/github-stats')
-      .then((r) => r.json())
-      .then((d) => { setData(d); setLoading(false); })
-      .catch(() => setLoading(false));
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: GitHubStatsData | null) => {
+        if (!active) return;
+        setData(d && Array.isArray(d.topLanguages) ? d : null);
+        setLoading(false);
+      })
+      .catch(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
   }, []);
 
   const statCards = data ? [
@@ -112,7 +165,18 @@ export default function GitHubStats() {
       : t(`${d.contributionCount} contributions วันที่ ${date}`, `${d.contributionCount} contribution${d.contributionCount > 1 ? 's' : ''} on ${date}`);
   };
 
-  const maxLangCount = data ? Math.max(...data.topLanguages.map((l) => l.count), 1) : 1;
+  // Share of all own repos with a primary language; repos outside the top list are summed as "Other",
+  // so the column adds up to 100%
+  const languageRows = (() => {
+    if (!data) return [];
+    const listed = data.topLanguages.reduce((a, l) => a + l.count, 0);
+    const total = Math.max(data.languageTotal ?? listed, listed);
+    const rows = [...data.topLanguages];
+    if (total > listed) rows.push({ name: 'Other', count: total - listed });
+    const pcts = sharePercents(rows.map((r) => r.count), total);
+    return rows.map((r, i) => ({ ...r, pct: pcts[i] }));
+  })();
+  const languageRepos = languageRows.reduce((a, l) => a + l.count, 0);
 
   const monthPositions: { label: string; col: number }[] = [];
   if (data?.contributions) {
@@ -177,7 +241,7 @@ export default function GitHubStats() {
                   </span>
                   <span className="text-[10px] text-zinc-500 lowercase truncate">{label.toLowerCase()}:</span>
                 </div>
-                <span className="text-2xl sm:text-3xl font-black tabular-nums leading-none">
+                <span className="text-2xl sm:text-3xl font-black tabular-nums leading-none font-mono-brut">
                   <AnimatedNumber value={value} />
                 </span>
                 <span className="text-[10px] text-zinc-600 lowercase">{'// '}<span className="text-brut-pink">git</span> {label.toLowerCase().split(' ')[0]}</span>
@@ -204,7 +268,7 @@ export default function GitHubStats() {
                     </span>
                     <span className="text-[10px] text-zinc-500 lowercase truncate">{label.toLowerCase()}:</span>
                   </div>
-                  <span className="text-2xl sm:text-3xl font-black tabular-nums leading-none">
+                  <span className="text-2xl sm:text-3xl font-black tabular-nums leading-none font-mono-brut">
                     <AnimatedNumber value={value} />
                   </span>
                   <span className="text-[10px] text-zinc-600 lowercase">{'// '}<span className="text-brut-pink">+</span> {label.toLowerCase().split(' ')[0]}</span>
@@ -307,18 +371,24 @@ export default function GitHubStats() {
               <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
               <span className="ml-2 text-brut-cream/70 truncate">cloc --top-languages</span>
             </div>
+            <p className="px-4 sm:px-5 pt-3 text-[10px] sm:text-[11px] text-brut-cream/60">
+              {'// '}
+              {t(
+                `สัดส่วนจาก ${languageRepos} repo ตามภาษาหลัก · รวม 100%`,
+                `share of ${languageRepos} repos by primary language · sums to 100%`,
+              )}
+            </p>
 
             <div className="p-4 sm:p-5">
               <div className="flex flex-col gap-2.5">
-                {data.topLanguages.map(({ name, count }, i) => {
-                  const pct = Math.round((count / maxLangCount) * 100);
+                {languageRows.map(({ name, count, pct }, i) => {
                   const color = LANG_COLORS[name] ?? '#6b7280';
                   return (
                     <div key={name} className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs">
                       <span className="text-brut-pink w-4 flex-shrink-0">{String(i + 1).padStart(2, '0')}</span>
                       <span className="w-2.5 h-2.5 border border-brut-cream/40 flex-shrink-0" style={{ background: color }} />
                       <span className="font-bold w-20 sm:w-28 truncate text-brut-yellow">{name}</span>
-                      <div className="flex-1 h-2.5 bg-brut-cream/10 border border-brut-cream/30 overflow-hidden">
+                      <div title={`${count} repo${count > 1 ? 's' : ''}`} className="flex-1 h-2.5 bg-brut-cream/10 border border-brut-cream/30 overflow-hidden">
                         <motion.div
                           initial={{ width: 0 }}
                           whileInView={{ width: `${pct}%` }}
@@ -336,7 +406,7 @@ export default function GitHubStats() {
 
               <div className="mt-5 pt-4 border-t border-dashed border-brut-cream/20 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-[10px] text-brut-cream/50">
-                  {'// '}<span className="text-brut-pink">$</span> total: {data.topLanguages.length} languages
+                  {'// '}<span className="text-brut-pink">$</span> total: <span className="tabular-nums">{data.topLanguages.length}</span> languages
                 </span>
                 <a
                   href="https://github.com/wasu101"

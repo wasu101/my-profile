@@ -9,6 +9,24 @@ import type { BootStep } from './GalaxyCanvas';
 import ScrambleText from '@/components/ScrambleText';
 import type { GalaxyLink, GalaxyNode } from './GalaxyCanvas';
 import { canonicalTech } from '@/data/techStack';
+import UniverseFallback from './UniverseFallback';
+
+/**
+ * Can this browser make a WebGL context? Tried on a throwaway canvas (then released) before three.js
+ * is mounted. `?webgl=off` forces the 2D view, for testing.
+ */
+function webglAvailable(): boolean {
+  try {
+    if (new URLSearchParams(window.location.search).get('webgl') === 'off') return false;
+    const canvas = document.createElement('canvas');
+    const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext | null;
+    if (!gl || gl.isContextLost()) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // three.js (~150 kB gz) is downloaded only when this section is about to be seen
 const loadGalaxy = () => import('./GalaxyCanvas');
@@ -66,6 +84,7 @@ export default function TechUniverseSection() {
   const [graph, setGraph] = useState<Graph | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  // 3D unavailable: no WebGL, renderer creation failed, or the GPU context was lost → 2D view
   const [failed, setFailed] = useState(false);
   const [boot, setBoot] = useState<{ progress: number; step: BootStep | 'fetch' }>({ progress: 0, step: 'fetch' });
   const [ready, setReady] = useState(false);
@@ -97,6 +116,7 @@ export default function TechUniverseSection() {
 
   useEffect(() => {
     if (!near) return;
+    if (!webglAvailable()) setFailed(true);
     let active = true;
     loadPublicProjects().then((list) => active && setGraph(buildGraph(list)));
     return () => {
@@ -149,9 +169,13 @@ export default function TechUniverseSection() {
               <span className="ml-auto flex items-center gap-3 shrink-0">
                 <span className="hidden sm:inline">nodes {stats.projects + stats.techs}</span>
                 <span className="hidden sm:inline">links {stats.links}</span>
-                <span className="bg-brut-yellow text-brut-ink font-bold px-1.5">
-                  <span ref={fpsRef}>--</span> fps
-                </span>
+                {failed ? (
+                  <span className="bg-brut-yellow text-brut-ink font-bold px-1.5">2d · svg</span>
+                ) : (
+                  <span className="bg-brut-yellow text-brut-ink font-bold px-1.5 tabular-nums">
+                    <span ref={fpsRef}>--</span> fps
+                  </span>
+                )}
               </span>
             )}
           </div>
@@ -161,9 +185,21 @@ export default function TechUniverseSection() {
             className="relative h-[460px] sm:h-[560px] lg:h-[640px] overflow-hidden bg-brut-ink"
           >
             {failed ? (
-              <div className="absolute inset-0 flex items-center justify-center p-6 text-center font-mono-brut text-sm text-brut-cream/70">
-                {t('เบราว์เซอร์นี้ไม่รองรับ WebGL', 'WebGL is not available in this browser')}
-              </div>
+              graph ? (
+                <UniverseFallback
+                  nodes={graph.nodes}
+                  links={graph.links}
+                  neighbours={graph.neighbours}
+                  hovered={hovered}
+                  selected={selected}
+                  onHover={setHovered}
+                  onSelect={setSelected}
+                />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center font-mono-brut text-xs text-brut-cream/60">
+                  {t('กำลังโหลดผลงาน…', 'loading projects…')}
+                </div>
+              )
             ) : graph ? (
               <GalaxyCanvas
                 nodes={graph.nodes}
@@ -204,7 +240,9 @@ export default function TechUniverseSection() {
               </div>
             </div>
             <p className="pointer-events-none absolute left-3 bottom-3 sm:left-4 sm:bottom-4 font-mono-brut text-[10px] sm:text-[11px] text-brut-cream/50 hidden sm:block">
-              drag ⟲ orbit · hover ◎ trace · click ⊕ focus
+              {failed
+                ? t('มุมมอง 2D (ไม่มี WebGL) · ชี้เพื่อดูความเชื่อมโยง · คลิกเพื่อเลือก', '2d view (no webgl) · hover ◎ trace · click ⊕ focus')
+                : 'drag ⟲ orbit · hover ◎ trace · click ⊕ focus'}
             </p>
 
             {/* Info panel */}
@@ -268,7 +306,7 @@ export default function TechUniverseSection() {
                 className={`brut-border brut-shadow-sm px-4 py-3 ${['bg-white', 'bg-brut-yellow', 'bg-white', 'bg-brut-pink'][i]}`}
               >
                 <p className="text-[10px] sm:text-xs text-zinc-600">{'// '}{k}</p>
-                <p className="text-lg sm:text-2xl font-black truncate">{v}</p>
+                <p className="text-lg sm:text-2xl font-black truncate tabular-nums">{v}</p>
               </motion.div>
             ))}
           </div>

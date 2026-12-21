@@ -234,6 +234,8 @@ export async function GET() {
       stars: totalStars,
       forks: totalForks,
       topLanguages,
+      // own repos that have a primary language: the denominator for share-of-total percentages
+      languageTotal: Object.values(langCount).reduce((a, b) => a + b, 0),
       contributions,
     });
   } catch {

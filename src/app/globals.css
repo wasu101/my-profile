@@ -7,11 +7,16 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-kanit);
-  --font-mono: var(--font-kanit);
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --radius-sm: 0px;
   --radius-md: 0px;
   --radius-lg: 0px;
   --radius-xl: 0px;
+  /* theme tokens as Tailwind colours, so opacity forms like text-brut-cream/70 exist */
+  --color-brut-ink: var(--ink);
+  --color-brut-cream: var(--bg);
+  --color-brut-yellow: var(--c-yellow);
+  --color-brut-pink: var(--c-pink);
 }
 
 :root {
@@ -69,6 +74,7 @@
     color: var(--ink);
     /* declared here, where next/font sets --font-kanit / --font-swiss */
     --display-font: var(--font-kanit), sans-serif;
+    --font-mono-stack: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     font-family: var(--display-font);
     background-image:
       linear-gradient(to right, rgba(10,10,10,0.04) 1px, transparent 1px),
@@ -78,6 +84,11 @@
   }
   @media (min-width: 640px) {
     body { padding-bottom: 32px; }
+  }
+  /* code elements always get the real monospace stack, never the sans */
+  pre, code, kbd, samp {
+    font-family: var(--font-mono-stack);
+    font-variant-numeric: tabular-nums;
   }
   ::selection {
     background: var(--c-yellow);
@@ -176,14 +187,14 @@
 
   /* ── Dev / programmer flavor utilities ─────────────────────── */
   .font-mono-brut {
-    font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: var(--font-mono-stack);
   }
   /* code-tag (section label) */
   .code-tag {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-mono-stack);
     font-size: 0.62rem;
     padding: 0.3rem 0.55rem;
     background: var(--ink);
@@ -205,7 +216,7 @@
   }
   /* Terminal prompt strip */
   .code-prompt {
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-mono-stack);
     font-size: 0.68rem;
     line-height: 1.45;
     color: var(--ink);
@@ -242,7 +253,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-mono-stack);
     font-size: 0.72rem;
     padding: 0.35rem 0.75rem;
     background: var(--c-yellow);
@@ -259,7 +270,8 @@
   }
   /* Status bar (bottom fixed) */
   .dev-statusbar {
-    font-family: var(--font-mono), ui-monospace, monospace;
+    font-family: var(--font-mono-stack);
+    font-variant-numeric: tabular-nums;
     font-size: 0.62rem;
     letter-spacing: 0.02em;
     background: var(--ink);
@@ -376,8 +388,11 @@ html[data-theme="swiss"] {
   --bg: #F3F3EF;
   --bg-alt: #E6E6E1;
   --ink: #111111;
-  --c-yellow: #E3301B;
-  --c-pink: #E3301B;
+  /* fills: ink text on it is 4.87:1; on ink it reads 4.87:1 */
+  --c-yellow: #F03E24;
+  --c-pink: #F03E24;
+  /* red type on paper/white: 5.2:1 */
+  --c-red-text: #C42416;
   --c-ok: #FFFFFF;
   --c-white: #FFFFFF;
   --background: var(--bg);
@@ -394,7 +409,7 @@ html[data-theme="swiss"] body {
   background-size: calc(100% / 12) 100%;
   letter-spacing: -0.005em;
 }
-html[data-theme="swiss"] ::selection { background: #E3301B; color: #FFFFFF; }
+html[data-theme="swiss"] ::selection { background: #111111; color: #FFFFFF; }
 
 @layer utilities {
   [data-theme="swiss"] .brut-border   { border-width: 2px; }
@@ -448,10 +463,12 @@ html[data-theme="swiss"] ::selection { background: #E3301B; color: #FFFFFF; }
     background: var(--c-yellow);
   }
   [data-theme="swiss"] .code-prompt { box-shadow: none; border-width: 1.5px; background: var(--c-white); }
-  [data-theme="swiss"] .code-prompt .prompt-sigil { background: var(--c-yellow); color: #fff; }
+  [data-theme="swiss"] .code-prompt .prompt-sigil { background: var(--c-yellow); color: var(--ink); }
+  [data-theme="swiss"] .code-prompt .prompt-user { color: var(--c-red-text); }
+  [data-theme="swiss"] .code-prompt .prompt-path { color: #5c5c58; }
   [data-theme="swiss"] .file-tab { background: var(--ink); color: #fff; }
   [data-theme="swiss"] .dev-statusbar .seg-accent,
-  [data-theme="swiss"] .dev-statusbar .seg-pink { color: #fff; }
+  [data-theme="swiss"] .dev-statusbar .seg-pink { color: var(--ink); }
   [data-theme="swiss"] .brut-dots { background-image: radial-gradient(var(--ink) 1px, transparent 1px); background-size: 16px 16px; }
 
   /* photos turn black and white, colour on hover */
@@ -459,6 +476,27 @@ html[data-theme="swiss"] ::selection { background: #E3301B; color: #FFFFFF; }
   [data-theme="swiss"] .swiss-photo:hover img { filter: grayscale(0) contrast(1); }
 
   [data-theme="swiss"] :is(input, textarea, select):focus-visible { box-shadow: inset 0 -3px 0 0 var(--c-yellow) !important; }
+
+  /* contrast (WCAG AA): red type on light grounds uses the darker red; inside ink panels the fill red */
+  [data-theme="swiss"] :is(.text-brut-pink, .text-brut-yellow, .text-brut-red, .text-brut-violet, .text-brut-orange, .text-brut-lime) { color: var(--c-red-text); }
+  [data-theme="swiss"] :is(.bg-brut-ink, .dev-statusbar, .code-tag) :is(.text-brut-pink, .text-brut-yellow, .text-brut-red, .text-brut-violet, .text-brut-orange, .text-brut-lime),
+  [data-theme="swiss"] .bg-brut-ink:is(.text-brut-pink, .text-brut-yellow) { color: var(--c-yellow); }
+  /* on red fills, grey helper text and faded text become full ink (not inside an ink/white panel
+     sitting on the red; direct children of a red fill always) */
+  [data-theme="swiss"] :is(.bg-brut-yellow, .bg-brut-pink, .bg-brut-red, .bg-brut-lime, .bg-brut-orange, .bg-brut-violet) :is(.text-zinc-400, .text-zinc-500, .text-zinc-600, .text-zinc-700, [class*="opacity-"]):not(:is(.bg-brut-ink, .bg-white) *),
+  [data-theme="swiss"] :is(.bg-brut-yellow, .bg-brut-pink, .bg-brut-red, .bg-brut-lime, .bg-brut-orange, .bg-brut-violet) > :is(.text-zinc-400, .text-zinc-500, .text-zinc-600, .text-zinc-700, [class*="opacity-"]) {
+    color: var(--ink);
+    opacity: 1;
+  }
+  /* a red word on a red fill would vanish: make it ink, underlined */
+  [data-theme="swiss"] :is(.bg-brut-yellow, .bg-brut-pink) :is(.text-brut-pink, .text-brut-yellow):not(:is(.bg-brut-ink, .bg-white) *),
+  [data-theme="swiss"] :is(.bg-brut-yellow, .bg-brut-pink) > :is(.text-brut-pink, .text-brut-yellow) {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+  /* diagonal stripes behind the contact form: quieter */
+  [data-theme="swiss"] #contact > .brut-stripes-thin { opacity: 0.045 !important; }
 
   /* elements only one theme shows */
   [data-theme="swiss"] .brutal-only { display: none !important; }
@@ -477,7 +515,7 @@ html[data-theme="swiss"] ::selection { background: #E3301B; color: #FFFFFF; }
 .art .t-ink   { fill: var(--ink); font-family: var(--display-font); }
 .art .t-paper { fill: var(--c-white); font-family: var(--display-font); }
 .art .t-acc   { fill: var(--c-yellow); font-family: var(--display-font); }
-.art .t-mono  { font-family: var(--font-mono), ui-monospace, monospace; }
+.art .t-mono  { font-family: var(--font-mono-stack); }
 .art .spin    { transform-box: fill-box; transform-origin: center; animation: art-spin 14s linear infinite; }
 .art .spin-r  { transform-box: fill-box; transform-origin: center; animation: art-spin 22s linear infinite reverse; }
 .art .blink   { animation: brut-blink 1.1s steps(1) infinite; }

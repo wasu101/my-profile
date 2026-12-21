@@ -37,7 +37,7 @@ interface Props {
 // recolours the scene (dim/link are cream at lower brightness).
 const THEME_COLORS: Record<SiteTheme, { yellow: string; pink: string; cream: string }> = {
   brutal: { yellow: '#FFD60A', pink: '#E84A6B', cream: '#F4EFE3' },
-  swiss: { yellow: '#E3301B', pink: '#E3301B', cream: '#F3F3EF' },
+  swiss: { yellow: '#F03E24', pink: '#F03E24', cream: '#F3F3EF' },
 };
 const COLORS = {
   yellow: new THREE.Color(),
@@ -215,7 +215,7 @@ export default function GalaxyCanvas({
 
     (async () => {
       // labels are drawn with the site's mono font
-      const font = getComputedStyle(document.body).getPropertyValue('--font-mono').trim() || 'monospace';
+      const font = getComputedStyle(document.body).getPropertyValue('--font-jetbrains').trim() || 'monospace';
       let theme = getTheme();
       syncThemeColors(theme);
       await document.fonts?.ready;
@@ -232,6 +232,8 @@ export default function GalaxyCanvas({
         callbacks.current.onError();
         return;
       }
+      // GPU reset / driver crash: hand over to the 2D view instead of a frozen canvas
+      renderer.domElement.addEventListener('webglcontextlost', () => callbacks.current.onError(), { once: true });
 
       const isSmall = window.innerWidth < 768;
       let pixelRatio = Math.min(window.devicePixelRatio || 1, isSmall ? 1.5 : 2);
